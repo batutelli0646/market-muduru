@@ -23,7 +23,7 @@ function xEnsure(){
   const ci={};CATS.forEach(c=>ci[c]=1);
   S.x={fl:{van:0,kam:0,tir:0},dp:0,cold:0,ci,cih:[],con:[],org:'yerel',dc:{},
    so:{fol:0,post:false,ag:0,days:0},cs:640,late:0,sal:false,mgr:{},ipo:null,
-   frt:0,pl:{},pr:[],ph:[],cd:{},cdn:{},hg:{}};
+   frt:0,pl:{},pr:[],ph:[],cd:{},cdn:{},hg:{},bc:{}};
   return S.x;
 }
 const pctS=(v)=>(v>=0?'+':'')+(v*100).toFixed(1).replace('.',',')+'%';

@@ -109,7 +109,7 @@ function onOver(){openModal('<h2>İflas</h2><div>Kasanız KMH limitini 10 günd�
 /* ---------- Kayıt ---------- */
 function saveGame(){
   if(!S||S.intro)return;
-  try{S.seed=_rs;localStorage.setItem(SAVEKEY,JSON.stringify(S,(k,v)=>k=='dp'?undefined:v))}catch(e){}
+  try{S.seed=_rs;localStorage.setItem(SAVEKEY,JSON.stringify(S,function(k,v){return k=='dp'&&this.pi!==undefined?undefined:v}))}catch(e){}
 }
 function loadGame(){
   try{
@@ -120,7 +120,7 @@ function loadGame(){
 }
 function rebuildSave(){
   for(const b of S.branches){b.dp=dprof(b.pi,b.di);b.base=baseCust(b);b.dm=0}
-  seedRng(S.seed);S.speed=0;xEnsure();xFix();
+  seedRng(S.seed);S.speed=0;xEnsure();if(typeof S.x.dp!='number')S.x.dp=0;xFix();
   if(S.inv&&S.inv.depo&&S.x.dp<1)S.x.dp=1;if(S.inv&&S.inv.soguk&&!S.x.cold)S.x.cold=1;
   for(const b of S.branches){delete b.staff.kurye;delete b.plat}
   delete S.rivals;delete S.x.mkt;delete S.x.fr;

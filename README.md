@@ -21,3 +21,9 @@ Tek bir mahalle marketinden Türkiye çapında bir market zincirine uzanan, tara
 - Şube yönetimi: ürün aç/kapat (6 niş ürün), 5 raf düzeni, kategori bazlı özel marka (3 seviye).
 - Kampanya günleri: indirim günü, 3 al 2 öde, hafta sonu fırsatı.
 - İstatistik sekmesi: bölge ısı haritası, şube sıralaması/karşılaştırma, kategori marjı, kampanya ve özel marka sonuçları.
+
+## v14
+- Marka ve çeşit: her ürün 3 marka (uygun/klasik/seçkin; gerçek markaların bir harfi değiştirilmiş adları), şube bazlı seçim, bölgeye göre marka talebi.
+- Depo + raf: şube depo ve raf kapasitesi (alım sınırı), reyon alanı, otomatik depodan rafa dizme, SKT partileri ve son gün indirimi.
+- Adet indirimi ve marka anlaşmaları (taahhüt/ceza), özel markalar Basic/Seçim/Gurme.
+- Düzeltme: kayıtta merkez depo seviyesi (x.dp) kayboluyordu.

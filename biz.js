@@ -53,7 +53,7 @@ function closeBranch(b){
   S.branches=S.branches.filter(x=>x!==b);
   addNews(b.name+' kapatıldı.','b');
 }
-function stockValueOf(b){let t=0;for(let i=0;i<MENU.length;i++)t+=b.st[i]*b.ac[i];return t}
+function stockValueOf(b){let t=0;for(let i=0;i<MENU.length;i++)t+=(b.st[i]+b.dpo[i])*b.ac[i];return t}
 function sellValue(b){ // devren satış değeri
   const pf=b.pf30.length?b.pf30.reduce((a,x)=>a+x,0)/b.pf30.length*30:0;
   return Math.max(b.fit*.35,pf*8)+b.fit*.4+stockValueOf(b)*.8;

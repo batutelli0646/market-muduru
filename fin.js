@@ -3,25 +3,29 @@
 function sup(b){return SUP.find(s=>s.id==b.sup)||SUP[0]}
 /* ---------- Tedarik (gece siparişi) ---------- */
 function procure(b){
-  const sp=sup(b);let total=0,vat=0;
-  const arr=[];
-  for(let i=0;i<MENU.length;i++){
-    if(!isOn(b,i))continue;
-    const inb=b.inb.reduce((a,o)=>a+(o.items[i]||0),0);
+  const sp=sup(b);let free=depoCap(b)-depoUsed(b)-inboundVol(b);
+  const arr={},unit={};
+  const idx=[];for(let i=0;i<MENU.length;i++)if(isOn(b,i))idx.push(i);
+  idx.sort((p,q)=>b.avg[q]-b.avg[p]);
+  for(const i of idx){
+    const inb=b.inb.reduce((a,o)=>a+(o.items[i]||0),0),have=totStock(b,i),v=vol(i);
     const tgt=b.avg[i]*b.cover;
     // acil alım: teslim süresi uzunsa ve stok bitiyorsa yerel toptancıdan
-    if(sp.lead>0&&b.st[i]+inb<b.avg[i]*(.9+sp.lead*.3)&&b.st[i]<b.avg[i]*.8){
-      const q=Math.ceil(b.avg[i]*1.0);const c=itemCost(b,i)*1.08/(sp.cost)*SUP[0].cost;
-      buyNow(b,i,q,c);
+    if(sp.lead>0&&have+inb<b.avg[i]*(.9+sp.lead*.3)&&have<b.avg[i]*.8){
+      const q=Math.ceil(b.avg[i]*1.0);
+      if(q*v<=free){const c=itemCost(b,i)*1.08/(sp.cost)*SUP[0].cost;buyNow(b,i,q,c);free-=q*v}
     }
-    let need=tgt+b.avg[i]*sp.lead-b.st[i]-inb;
+    let need=tgt+b.avg[i]*sp.lead-have-inb;
     if(need<1)continue;
-    const q=Math.ceil(need),c=itemCost(b,i);
+    let q=Math.min(Math.ceil(need),Math.floor(free/v));
+    if(q<1)continue;free-=q*v;
+    const c=itemCost(b,i)*qdisc(q)*bcDisc(i);
     if(sp.lead==0)buyNow(b,i,q,c,sp);
-    else{arr[i]=q;}
+    else{arr[i]=q;unit[i]=c}
   }
-  if(arr.length){const items={};let t=0,v=0;for(const i in arr){items[i]=arr[i];const c=itemCost(b,+i);t+=arr[i]*c;v+=arr[i]*c*MENU[i][5]}
-    b.inb.push({day:S.t+1+sp.lead+(R()<xOutage()?1:0),items,cost:t,vat:v});
+  const ks=Object.keys(arr);
+  if(ks.length){let t=0,v=0;for(const i of ks){const c=unit[i];t+=arr[i]*c;v+=arr[i]*c*MENU[i][5];bcBuy(+i,arr[i])}
+    b.inb.push({day:S.t+1+sp.lead+(R()<xOutage()?1:0),items:arr,unit,cost:t,vat:v});
     payFor(t+v,sp.vade,t,v);}
 }
 function payFor(gross,vade,net,vat,now){
@@ -29,15 +33,14 @@ function payFor(gross,vade,net,vat,now){
   if(vade<=0||now)S.cash-=gross;else S.pay.push([S.t+vade,gross]);
 }
 function buyNow(b,i,q,c,spx){
-  const old=b.st[i];
-  b.ac[i]=(old*b.ac[i]+q*c)/(old+q);b.st[i]=old+q;
+  addDepo(b,i,q,c);bcBuy(i,q);
   const net=q*c,vat=net*MENU[i][5];
   payFor(net+vat,spx?spx.vade:0,net,vat,!spx);
 }
 function receive(b){
   const keep=[];
   for(const o of b.inb){
-    if(o.day<=S.t+0){for(const k in o.items){const i=+k,q=o.items[k],c=itemCost(b,i);const old=b.st[i];b.ac[i]=(old*b.ac[i]+q*c)/Math.max(1e-9,old+q);b.st[i]=old+q}}
+    if(o.day<=S.t+0){for(const k in o.items){const i=+k,q=o.items[k],c=o.unit&&o.unit[k]!==undefined?o.unit[k]:itemCost(b,i);addDepo(b,i,q,c)}}
     else keep.push(o);
   }
   b.inb=keep;
@@ -74,7 +77,7 @@ function releaseBlock(){ // blokeyi çöz: bekleyen POS alacaklarını erken çe
 function recvTotal(){return S.recv.reduce((a,r)=>a+r[1],0)}
 function payTotal(){return S.pay.reduce((a,r)=>a+r[1],0)}
 /* ---------- Net varlık ---------- */
-function stockValue(){let t=0;for(const b of S.branches)for(let i=0;i<MENU.length;i++)t+=b.st[i]*b.ac[i];return t}
+function stockValue(){let t=0;for(const b of S.branches)for(let i=0;i<MENU.length;i++)t+=(b.st[i]+b.dpo[i])*b.ac[i];return t}
 function netWorth(){
   let a=S.cash+recvTotal()+stockValue();
   for(const b of S.branches)a+=b.fit*.7;

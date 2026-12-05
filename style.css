@@ -186,3 +186,4 @@ h2{display:flex;align-items:center;gap:8px}h2:after{content:"";flex:1;height:1px
 .hb b{text-align:right;font-size:12px}
 .catrow{margin:8px 0}.catrow>b{display:block;font-size:12px;margin-bottom:4px}
 .row.wr{flex-wrap:wrap}
+.grp{margin:6px 0}.grp .gn{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}

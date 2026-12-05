@@ -21,9 +21,9 @@ function bShelf(b){
   ${SHELF.map(s=>{const top=Object.entries(s.m).filter(x=>x[1]>1).sort((p,q)=>q[1]-p[1]).slice(0,3).map(x=>x[0]+' +%'+Math.round((x[1]-1)*100)).join(', ');
    return `<div class="qrow"><div><b>${s.ic} ${s.n}</b><div class="sub">${s.d}</div><div class="sub">${top?'Öne çıkan: '+top+' · ':''}zayiat ×${num(s.w,1)}${s.b?' · sepet +%'+Math.round(s.b*100):''}${s.s?' · memnuniyet +'+s.s:''}</div></div>${sh.id==s.id?chip('Seçili','ok'):`<button class="btn sm" data-a="shelf" data-s="${s.id}">Seç</button>`}</div>`}).join('')}
   <div style="margin-top:8px"><button class="btn alt sm" data-a="shelfall" data-s="${sh.id}">Bu düzeni tüm şubelere uygula</button></div></div>
-  <div class="card">${head('🛒','green','Ürün seçimi','Dokunarak ürünü aç / kapat')}
-  <div class="sub" style="margin-bottom:6px">Kapatılan ürünün stoğu %50 bedelle tasfiye edilir. Çeşit azalırsa müşteri ve memnuniyet düşer; niş ürünler (✨) bölgenin satın alma gücüne bağlı satar.</div>
-  ${cats.map(c=>`<div class="catrow"><b style="color:${CATC[c]}">${c}</b><div class="row wr" style="gap:5px">${MENU.map((m,i)=>m[2]==c?`<button class="chip${isOn(b,i)?' on':''}" data-a="pton" data-i="${i}">${i>=BASEN?'✨ ':''}${m[1]}</button>`:'').join('')}</div></div>`).join('')}</div>
+  <div class="card">${head('🛒','green','Ürün ve marka seçimi','Dokunarak markayı aç / kapat')}
+  <div class="sub" style="margin-bottom:6px">Her üründe 3 marka var: uygun, klasik, seçkin. Birden çok marka seçilirse talep paylaşılır ve çeşit artar; zengin bölgelerde seçkin, düşük gelirli bölgelerde uygun markalar daha çok satar. Kapatılan markanın stoğu %50 bedelle tasfiye edilir.</div>
+  ${cats.map(c=>`<div class="catrow"><b style="color:${CATC[c]}">${c}</b>${GV.map((vs,g)=>MENU[g][2]==c?`<div class="grp"><span class="gn">${g>=BASEN?'✨ ':''}${MENU[g][1].split(' · ')[0]}</span><div class="row wr" style="gap:5px">${vs.map(i=>`<button class="chip${isOn(b,i)?' on':''}" data-a="pton" data-i="${i}">${MENU[i][11]} · ${TL(itemRef(b,i))}</button>`).join('')}</div></div>`:'').join('')}</div>`).join('')}</div>
   <div class="card">${head('🥧','gold','Bu ay kategori payı',TLK(tot))}${parts.length?donut(parts,{c:'Ciro',f:TLK}):'<div class="sub">Henüz veri yok.</div>'}</div>`;
 }
 ACT.pton=el=>{const b=branchById(S.sel.br);res(toggleItem(b,+el.dataset.i))};
@@ -35,9 +35,9 @@ ACT.shelfall=el=>{const ob=S.branches.filter(b=>b.build<=0&&b.shelf!=el.dataset.
 function supPl(open,x){
   const sav=catStats().reduce((a,c)=>a+(plLv(c.c)?(c.net-c.gp)/plCost(c.c)*(1-plCost(c.c)):0),0),act=CATS.filter(plLv).length;
   return `<div class="grid g3" style="margin-bottom:10px">${stat('🏷️','pink','Özel marka',act+'/'+CATS.length+' kategori')}${stat('💸','red','Aylık gider',TLK(plMonthly()))}${stat('✅','green','Aylık tasarruf',TLK(sav),'tahmini')}</div>
-  <div class="card">${head('ℹ️','blue','Seviyeler','Etki 30 günde tam olur; aylık gider şube sayısıyla artar')}${lst(PLB.slice(1).map((p,i)=>[`<b>${p.n}</b>`,`Maliyet −%${Math.round((1-p.cost)*100)} · talep ${p.dem>=1?'+':''}${num((p.dem-1)*100,1)}% · kurulum ${TLK(plSetup(i+1))} · aylık ${TLK(p.mo*S.infl)}`]))}</div>
-  ${CATS.map(c=>{const l=plLv(c),r=plRamp(c);return `<div class="card">${head('🏷️',CATC[c],c,l?`${PLB[l].n} · etki %${Math.round(r*100)}`:'Özel marka yok',l?chip('Maliyet ×'+num(plCost(c),3),'ok'):'')}
-   <div class="row wr" style="gap:6px">${PLB.map((p,i)=>`<button class="chip${l==i?' on':''}" data-a="plset" data-c="${c}" data-l="${i}">${p.n}${i>l?' · '+TLK(plSetup(i)):''}</button>`).join('')}</div></div>`}).join('')}`;
+  <div class="card">${head('ℹ️','blue','Seviyeler','Etki 30 günde tam olur; aylık gider şube sayısıyla artar')}${lst(PLB.slice(1).map((p,i)=>[`<b>${plName(i+1)}</b>`,`Maliyet −%${Math.round((1-p.cost)*100)} · talep ${p.dem>=1?'+':''}${num((p.dem-1)*100,1)}% · kurulum ${TLK(plSetup(i+1))} · aylık ${TLK(p.mo*S.infl)}`]))}</div>
+  ${CATS.map(c=>{const l=plLv(c),r=plRamp(c);return `<div class="card">${head('🏷️',CATC[c],c,l?`${plName(l)} · etki %${Math.round(r*100)}`:'Özel marka yok',l?chip('Maliyet ×'+num(plCost(c),3),'ok'):'')}
+   <div class="row wr" style="gap:6px">${PLB.map((p,i)=>`<button class="chip${l==i?' on':''}" data-a="plset" data-c="${c}" data-l="${i}">${plName(i)}${i>l?' · '+TLK(plSetup(i)):''}</button>`).join('')}</div></div>`}).join('')}`;
 }
 ACT.plset=el=>res(setPl(el.dataset.c,+el.dataset.l),'Özel marka güncellendi.');
 /* ---------- Pazarlama: kampanya günleri ---------- */
@@ -107,7 +107,7 @@ function stUrn(R,op){
   const shn={};for(const b of op)shn[b.shelf]=(shn[b.shelf]||0)+1;
   return `<div class="card">${head('🥧','gold','Kategori payı','Bu ay (veya geçen ay)')}${cs.length?donut(cs.map(c=>[c.c,c.net,CATC[c.c]]),{c:'Ciro',f:TLK}):'<div class="sub">Henüz veri yok.</div>'}</div>
   ${cs.length?`<div class="card">${head('📈','green','Kategori brüt marjı')}${hbars(cs.slice().sort((a,b)=>b.mg-a.mg).map(c=>[c.c+(plLv(c.c)?' 🏷️':''),c.mg*100,CATC[c.c]]),{f:v=>'%'+num(v,1)})}</div>`:''}
-  <div class="card">${head('🛒','blue','En çok satan ürünler','Toplam adet')}${hbars(sold,{f:fmt})}</div>
+  <div class="card">${head('🛒','blue','En çok satan ürünler','Bugün, adet')}${hbars(sold,{f:fmt})}</div>
   ${op.length?`<div class="card">${head('🧺','teal','Ürün çeşidi (şube)')}${hbars(op.map(b=>[esc(b.name.slice(0,14)),activeCount(b),REGF[b.dp.reg].c]),{f:v=>v+' ürün'})}</div>
   <div class="card">${head('🏬','purple','Raf düzenleri')}${hbars(SHELF.map(s=>[s.ic+' '+s.n.split(' ')[0],shn[s.id]||0,COL.purple]),{f:v=>v+' şube'})}</div>`:''}`;
 }

@@ -65,21 +65,21 @@ function mkBranch(o){
   const b={id:S.bid++,name:o.name||(dp.prov+' '+dp.name+' '+T.n.split(' ')[0]),pi:o.pi,di:o.di,type:o.type,lvl:0,m2:T.m2,
    rent:o.rent,locT:o.locT||0,lq:o.lq||'',open:true,build:o.build||3,since:S.t,staff:newBranchStaff(),wl:1,morale:65,mgr:null,
    sup:'yerel',cover:3,pos:0,ad:{left:0,pw:0},sat:62,qc:0,hist:[],hr:new Array(24).fill(0),day:newStats(),
-   st:[],ac:[],pm:[],avg:[],lost:[],sold:[],on:[],shelf:'dengeli',cm:{},inb:[],ever:0,prof:[],ret:0,fit:o.fit,paid:o.paid||0,rev30:[],pf30:[]};
+   st:[],ac:[],pm:[],avg:[],lost:[],sold:[],on:[],ltInit:1,dpo:[],lt:{},ar:{},shd:1,dl:0,mk:0,stt:[],sttD:-1,shelf:'dengeli',cm:{},inb:[],ever:0,prof:[],ret:0,fit:o.fit,paid:o.paid||0,rev30:[],pf30:[]};
   b.dp=dp;b.base=baseCust(b);
   const need={kasa:reqKasa(b),reyon:reqReyon(b),sarkuteri:reqSark(b),depo:reqDepo(b),temiz:reqTemiz(b)};
   for(const k in need)b.staff[k]=need[k];
-  for(let i=0;i<MENU.length;i++){b.pm.push(1);b.st.push(0);b.ac.push(0);b.avg.push(0);b.lost.push(0);b.sold.push(0);b.on.push(i<BASEN?1:0)}
+  for(let i=0;i<MENU.length;i++){b.pm.push(1);b.st.push(0);b.ac.push(0);b.avg.push(0);b.lost.push(0);b.sold.push(0);b.dpo.push(0);b.on.push(i<BASEN?1:0)}
   return b;
 }
-function stockUp(b,days){ // açılışta ilk stok; maliyet döndürür
-  let tot=0;
+function stockUp(b,days){ // açılışta ilk stok (depoya); maliyet döndürür
+  let tot=0;const sh=shares(b),T=BT[b.type];
   for(let i=0;i<MENU.length;i++){
     if(!isOn(b,i))continue;
-    const est=b.base*MENU[i][6]/100*BT[b.type].bk*days;const c=itemCost(b,i);
-    b.st[i]=est;b.ac[i]=c;b.avg[i]=est/days;tot+=est*c*(1+MENU[i][5]);
+    const est=b.base*sh[i]/100*T.bk*days,c=itemCost(b,i);
+    b.avg[i]=est/days;addDepo(b,i,est,c);tot+=est*c*(1+MENU[i][5]);
   }
-  return tot;
+  fillShelf(b);return tot;
 }
 function fitCost(type,dp){return BT[type].fit*S.infl*(dp?[.9,1,1.12,1.3][dp.tier]:1)}
 function rentOf(type,dp,lq){return Math.round(dp.rentm2*BT[type].m2*BT[type].rentF*S.rentIdx*(lq?lq.r:1)/100)*100}
@@ -88,7 +88,7 @@ function wageOf(role,b){const r=ROLES.find(x=>x.id==role);return Math.round(WAGE
 function payrollOf(b){let t=0;for(const k in b.staff)t+=b.staff[k]*wageOf(k,b);if(b.mgr)t+=b.mgr.sal*S.wageIdx;return t}
 function utilOf(b){return Math.round(BT[b.type].m2*200*S.infl/100)*100}
 /* ---------- Saatlik satış ---------- */
-function priceIndex(b){let a=0,w=0;for(let i=0;i<MENU.length;i++){if(!isOn(b,i))continue;const x=MENU[i][3]*MENU[i][6];a+=x*b.pm[i];w+=x}return a/w}
+function priceIndex(b){let a=0,w=0;for(let i=0;i<MENU.length;i++){if(!isOn(b,i))continue;const x=MENU[i][3]*itemW(b,i);a+=x*b.pm[i];w+=x}return a/(w||1)}
 function isOpenHour(b,h){const T=BT[b.type],[o,c]=T.open;return b.open&&b.build<=0&&h>=o&&h<c&&!(b.off&&b.off>0)}
 function demandMult(b,env){
   const T=BT[b.type],d=b.dp;
@@ -111,7 +111,8 @@ function hourSim(b,env){
   if(!isOpenHour(b,h))return;
   const T=BT[b.type],dm=b.dm;
   const curve=env.ram?CURVE.rm:b.type=='gece'?CURVE.nt:(env.di.dow==0||env.di.dow==6?CURVE.we:CURVE.wk);
-  const PM=promoMap(env.di.dow),shf=shelfOf(b),rf=b.dp.rf;
+  restock(b);
+  const PM=promoMap(env.di.dow),shf=shelfOf(b),rf=b.dp.rf,SH=shares(b);
   const lam=b.base*curve[h]*dm*promoCust(PM);
   let dem=Math.max(0,Math.round(lam+gauss()*Math.sqrt(lam)*.7));
   const cap=Math.floor(b.staff.kasa*T.cap*UPG[b.lvl].cap*(1+S.dept.operasyon*.02)*(.7+.3*b.morale/100));
@@ -127,22 +128,25 @@ function hourSim(b,env){
   for(let i=0;i<MENU.length;i++){
     const m=MENU[i];
     if(!isOn(b,i))continue;
+    const g0=m[9];
     const pp=PM[m[2]]||PM.all,pe=b.pm[i]*(pp?pp.pf:1);
-    let u=cust*m[6]/100*bk*Math.pow(1/pe,m[7])*(.88+.24*R())*(pp?pp.uf:1)*(shf.m[m[2]]||1)*plDem(m[2])*(i>=BASEN?Math.pow(rf.inc,2.5):1);
-    if(env.hot&&(i==MI.su.i||i==MI.gazli.i||i==MI.dondurma.i||i==MI.mesrubat.i))u*=1.6;
-    if(env.cold&&(i==MI.cay.i||i==MI.kahve.i||i==MI.hazir.i))u*=1.2;
+    let u=cust*SH[i]/100*bk*Math.pow(1/pe,m[7])*(.88+.24*R())*(pp?pp.uf:1)*(shf.m[m[2]]||1)*plDem(m[2]);
+    if(env.hot&&(g0==MI.su.i||g0==MI.gazli.i||g0==MI.dondurma.i||g0==MI.mesrubat.i))u*=1.6;
+    if(env.cold&&(g0==MI.cay.i||g0==MI.kahve.i||g0==MI.hazir.i))u*=1.2;
     if(b.type=='kampus'&&(m[2]=='Atıştırmalık'||m[2]=='Hazır gıda'||m[2]=='İçecek'))u*=1.35;
-    if(b.type=='metro'||b.type=='gece'){if(m[2]=='Et'||m[2]=='Temel gıda'&&i!=MI.kahve.i)u*=.7}
+    if(b.type=='metro'||b.type=='gece'){if(m[2]=='Et'||m[2]=='Temel gıda'&&g0!=MI.kahve.i)u*=.7}
     if(b.type=='sahil'&&(m[2]=='İçecek'||m[2]=='Atıştırmalık'))u*=1.3;
     u=srnd(u);if(u<=0)continue;
     const have=b.st[i];
     if(u>have){const l=u-have;b.lost[i]+=l;b.day.lostU+=l;u=Math.floor(have);if(have-u>0&&R()<have-u)u++;}
     if(u<=0)continue;
-    b.st[i]-=u;b.sold[i]+=u;
+    b.st[i]-=u;b.sold[i]+=u;sellLots(b,i,u);
     const pr=Math.round(itemRef(b,i)*pe*2)/2||1;
     const g=u*pr,n=g/(1+m[5]);
     gross+=g;net+=n;kdv+=g-n;cogs+=u*b.ac[i];units+=u;
     catAcc(b,m[2],n,u*b.ac[i],pp,u);
+    if(b.mk&&isPer(i)){const ne=nearExp(b,i),q=Math.min(ne,b.st[i],Math.ceil(cust*.05));
+      if(q>=1){b.st[i]-=q;b.sold[i]+=q;sellLots(b,i,q);const g2=q*pr*.65,n2=g2/(1+m[5]);gross+=g2;net+=n2;kdv+=g2-n2;cogs+=q*b.ac[i];units+=q;b.day.mkd=(b.day.mkd||0)+q;catAcc(b,m[2],n2,q*b.ac[i],null,q)}}
   }
   const w=env;
   // ödeme karması
@@ -186,13 +190,9 @@ function dayEnd(){
   const env=S.env;S.mon.days++;
   for(const b of S.branches){
     if(b.build>0){b.build--;if(b.build==0){addNews(b.name+' açıldı! İyi satışlar.','g');b.since=S.t}continue}
-    // zayiat
-    let waste=0;
-    for(let i=0;i<MENU.length;i++){
-      const w=MENU[i][8]*.7*(xCold()?.5:1)*(shelfOf(b).w);
-      if(w>0&&b.st[i]>0){const q=b.st[i]*w*(1+(b.staff.depo<reqDepo(b)?.5:0));b.st[i]-=q;waste+=q*b.ac[i]}
-      b.avg[i]=b.avg[i]*.8+(b.sold[i]+b.lost[i])*.2;
-    }
+    // zayiat: süresi dolan partiler
+    const waste=expireDay(b);
+    for(let i=0;i<MENU.length;i++)b.avg[i]=b.avg[i]*.8+(b.sold[i]+b.lost[i])*.2;
     b.day.waste=waste;
     updateSat(b,env);
     accumulate(b);

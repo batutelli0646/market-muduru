@@ -11,14 +11,20 @@ const REGF=[
 const REGM=[['rent','Kira','🏠'],['inc','Satın alma gücü','💰'],['wage','Ücret','👥'],['den','Yoğunluk','🚶']];
 /* ---------- Ürün çeşitliliği ---------- */
 const isOn=(b,i)=>!b.on||b.on[i]!==0;
-function variety(b){let a=0,w=0;for(let i=0;i<BASEN;i++){w+=MENU[i][6];if(isOn(b,i))a+=MENU[i][6]}return a/w}
-function nicheCount(b){let n=0;for(let i=BASEN;i<MENU.length;i++)if(isOn(b,i))n++;return n}
+const grpOn=(b,g)=>GV[g].some(i=>isOn(b,i));
+function variety(b){let a=0,w=0;for(let g=0;g<BASEN;g++){w+=MENU[g][6];if(grpOn(b,g))a+=MENU[g][6]}return a/w}
+function nicheCount(b){let n=0;for(let g=BASEN;g<NB;g++)if(grpOn(b,g))n++;return n}
 function activeCount(b){let n=0;for(let i=0;i<MENU.length;i++)if(isOn(b,i))n++;return n}
 function toggleItem(b,i){
   if(b.build>0)return 'Dükkân henüz açılmadı.';
-  if(isOn(b,i)){b.on[i]=0;const v=b.st[i]*b.ac[i]*.5;S.cash+=v;S.mon.other-=v;b.st[i]=0;b.avg[i]=0;return null}
-  b.on[i]=1;const T=BT[b.type],est=b.base*MENU[i][6]/100*T.bk;b.avg[i]=est*.8;
-  const q=Math.ceil(est*2);buyNow(b,i,q,itemCost(b,i));return null;
+  if(isOn(b,i)){
+    if(GV[MENU[i][9]].filter(j=>isOn(b,j)).length<2&&MENU[i][9]<BASEN&&variety(b)-MENU[MENU[i][9]][6]/MENU.slice(0,BASEN).reduce((a,m)=>a+m[6],0)<.5)return 'Çeşit çok düşer; en az yarı ürün satışta kalmalı.';
+    const v=clearItem(b,i);S.cash+=v;S.mon.other-=v;b.on[i]=0;b.avg[i]=0;b.stt[i]=0;return null}
+  b.on[i]=1;const est=b.base*shares(b)[i]/100*BT[b.type].bk;b.avg[i]=est*.8;
+  // diğer markaların talebi paylaşılır
+  for(const j of GV[MENU[i][9]])if(j!=i&&isOn(b,j))b.avg[j]*=.75;
+  const q=Math.ceil(est*2),c=itemCost(b,i),f=depoCap(b)-depoUsed(b)-inboundVol(b);
+  if(q*vol(i)<=f){buyNow(b,i,q,c);fillShelf(b)}return null;
 }
 /* ---------- Raf düzeni ---------- */
 const SHELF=[
@@ -34,10 +40,12 @@ function setShelf(b,id,free){
   if(S.cash<f)return 'Yetersiz nakit.';S.cash-=f;S.mon.other+=f;b.shelf=id;return null;
 }
 /* ---------- Özel markalar ---------- */
+const PLN=['Yok','Basic','Seçim','Gurme'];
+const plName=l=>l?((S.name||'Market').split(' ')[0]+' '+PLN[l]):'Yok';
 const PLB=[{n:'Yok',cost:1,dem:1,setup:0,mo:0,sat:0},
- {n:'Ekonomi',cost:.93,dem:.985,setup:250000,mo:8000,sat:0},
- {n:'Standart',cost:.89,dem:1,setup:600000,mo:20000,sat:.4},
- {n:'Premium',cost:.91,dem:1.04,setup:1400000,mo:45000,sat:.9}];
+ {n:'Basic',cost:.93,dem:.985,setup:250000,mo:8000,sat:0},
+ {n:'Seçim',cost:.89,dem:1,setup:600000,mo:20000,sat:.4},
+ {n:'Gurme',cost:.91,dem:1.04,setup:1400000,mo:45000,sat:.9}];
 const plRamp=c=>{const p=xEnsure().pl[c];return p&&p.lv?Math.min(1,p.age/30):0};
 const plLv=c=>{const p=xEnsure().pl[c];return p?p.lv:0};
 function plCost(c){const l=plLv(c);return l?1-(1-PLB[l].cost)*plRamp(c):1}
@@ -92,6 +100,7 @@ function promoDay(){
 }
 function promoLift(p){return p.base>0?p.n/p.base-1:null}
 function plMonth(m){
+  bcMonth(m);
   const f=plMonthly();if(f>0){S.cash-=f;m.other+=f}
   const x=xEnsure(),t={};for(const b of S.branches)for(const c in b.cm){const q=t[c]||(t[c]=[0,0]);q[0]+=b.cm[c][0];q[1]+=b.cm[c][1]}
   x.cml=t;for(const b of S.branches)b.cm={};
@@ -101,9 +110,11 @@ function xFix(){
   const x=xEnsure();x.pl=x.pl||{};x.pr=x.pr||[];x.ph=x.ph||[];x.cd=x.cd||{};x.cdn=x.cdn||{};x.hg=x.hg||{};
   for(const c of CATS)if(!x.ci[c])x.ci[c]=1;
   for(const b of S.branches){
-    b.on=b.on||[];b.cm=b.cm||{};b.shelf=b.shelf||'dengeli';
-    for(let i=0;i<MENU.length;i++){if(b.pm[i]===undefined){b.pm[i]=1;b.st[i]=0;b.ac[i]=0;b.avg[i]=0;b.lost[i]=0;b.sold[i]=0}if(b.on[i]===undefined)b.on[i]=i<BASEN?1:0}
+    b.on=b.on||[];b.cm=b.cm||{};b.shelf=b.shelf||'dengeli';b.dpo=b.dpo||[];b.lt=b.lt||{};b.ar=b.ar||{};b.shd=b.shd||1;b.dl=b.dl||0;b.mk=b.mk||0;b.stt=b.stt||[];b.sttD=-1;
+    for(let i=0;i<MENU.length;i++){if(b.pm[i]===undefined){b.pm[i]=1;b.st[i]=0;b.ac[i]=0;b.avg[i]=0;b.lost[i]=0;b.sold[i]=0}if(b.dpo[i]===undefined)b.dpo[i]=0;if(b.on[i]===undefined)b.on[i]=i<BASEN?1:0}
+    if(!b.ltInit){b.ltInit=1;for(let i=0;i<MENU.length;i++)if(isPer(i)&&b.st[i]>0)lots(b,i).push([S.t+shelfLife(i),b.st[i],0])}
   }
+  x.bc=x.bc||{};
 }
 /* ---------- İstatistik yardımcıları ---------- */
 function regionStats(){

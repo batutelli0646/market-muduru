@@ -1,6 +1,6 @@
 'use strict';
 /* Şubeler: liste, filtre, zincir menüsü, şube detayı */
-const BSUB=['Özet','Menü ve fiyat','Personel','Dükkân ve POS','Raf ve ürün'];
+const BSUB=['Özet','Menü ve fiyat','Personel','Dükkân ve POS','Raf ve ürün','Depo ve raf'];
 function branchById(id){return S.branches.find(b=>b.id==id)}
 function stChip(b){return b.build>0?chip('İnşaat '+b.build+' g','warn'):b.off>0?chip('Kapalı','bad'):chip('Açık','ok')}
 function bEst(b){return branchDailyEst(b)}
@@ -44,23 +44,23 @@ function rChainMenu(){
     for(const b of bs){ref+=itemRef(b,i);pm+=b.pm[i];mg+=itemMargin(b,i);u+=b.avg[i]*30}
     const n=bs.length;return {i,m,ref:ref/n,pm:pm/n,mg:mg/n,u};
   });
-  const cats=[...new Set(MENU.map(m=>m[2]))];
+  const cats=[...new Set(MENU.filter((m,i)=>bs.some(b=>isOn(b,i))).map(m=>m[2]))];
   return `<div class="row sb"><h2>Zincir menüsü</h2><button class="btn alt sm" data-a="bback">← Şubeler</button></div>
   <div class="sub" style="margin:-4px 0 8px">Semt referans fiyatına göre tüm şubelerin fiyatını birlikte ayarlayın. Şube bazlı ayar için şube detayındaki Menü sekmesini kullanın.</div>
   <div class="card"><div class="row sb"><span>Tüm ürünler</span><span class="step"><button data-a="chainall" data-d="-1">−</button><b>%5</b><button data-a="chainall" data-d="1">+</button></span></div></div>
   ${cats.map(c=>`<div class="card"><h3>${c}</h3><div class="scroll-x"><table><tr><th>Ürün</th><th>Semt fiyatı</th><th>Fiyat çarpanı</th><th>Marj</th><th>Aylık adet</th></tr>
-  ${rows.filter(r=>r.m[2]==c).map(r=>`<tr><td>${r.m[1]}</td><td>${TL(r.ref)}</td><td><span class="step"><button data-a="chainstep" data-i="${r.i}" data-d="-1">−</button><b style="min-width:46px">${pct(r.pm,0)}</b><button data-a="chainstep" data-i="${r.i}" data-d="1">+</button></span></td><td style="color:${r.mg<.1?'var(--bad)':'var(--ok)'}">${pct(r.mg,0)}</td><td>${fmt(r.u)}</td></tr>`).join('')}</table></div></div>`).join('')}`;
+  ${rows.filter(r=>r.m[2]==c&&bs.some(b=>isOn(b,r.i))).map(r=>`<tr><td>${r.m[1]}</td><td>${TL(r.ref)}</td><td><span class="step"><button data-a="chainstep" data-i="${r.i}" data-d="-1">−</button><b style="min-width:46px">${pct(r.pm,0)}</b><button data-a="chainstep" data-i="${r.i}" data-d="1">+</button></span></td><td style="color:${r.mg<.1?'var(--bad)':'var(--ok)'}">${pct(r.mg,0)}</td><td>${fmt(r.u)}</td></tr>`).join('')}</table></div></div>`).join('')}`;
 }
 ACT.chainstep=el=>{const i=+el.dataset.i,d=+el.dataset.d;for(const b of S.branches)setPrice(b,i,b.pm[i]+d*.05);render()};
 ACT.chainall=el=>{const d=+el.dataset.d;for(const b of S.branches)for(let i=0;i<MENU.length;i++)setPrice(b,i,b.pm[i]+d*.05);render()};
 /* ---------- Şube detayı ---------- */
-const BSUBI=[['📊','gold'],['🏷️','green'],['👥','blue'],['🏬','purple'],['🧺','teal']];
+const BSUBI=[['📊','gold'],['🏷️','green'],['👥','blue'],['🏬','purple'],['🧺','teal'],['📦','orange']];
 function rBranch(b){
   const s=S.sel.bs||0;
   return `<div class="row sb"><h2 style="flex:1">${esc(b.name)}</h2><button class="btn alt sm" data-a="bback">← Şubeler</button></div>
   <div class="sub" style="margin:-2px 0 8px">${esc(b.dp.prov)} / ${esc(b.dp.name)} · ${BT[b.type].n} · ${UPG[b.lvl].n} ${stChip(b)}</div>
   <div class="snav">${BSUB.map((t,i)=>`<button class="${s==i?'on':''}" data-a="bsub" data-s="${i}">${tile(BSUBI[i][0],BSUBI[i][1])}<span>${t}</span></button>`).join('')}</div>
-  ${[bSummary,bMenu,bStaff,bShop,bShelf][s](b)}`;
+  ${[bSummary,bMenu,bStaff,bShop,bShelf,bDepo][s](b)}`;
 }
 function satBreak(b){
   const d=b.day,pi=priceIndex(b),sp=sup(b);
@@ -87,13 +87,13 @@ function bSummary(b){
 }
 /* ---------- Menü ve fiyat ---------- */
 function bMenu(b){
-  const cats=[...new Set(MENU.map(m=>m[2]))];
+  const cats=[...new Set(MENU.filter((m,i)=>isOn(b,i)).map(m=>m[2]))];
   const sp=sup(b);
   return `<div class="card"><div class="row sb"><span>Tüm fiyatlar</span><span class="step"><button data-a="ball" data-d="-1">−</button><b>%5</b><button data-a="ball" data-d="1">+</button></span></div>
   <div class="row sb" style="margin-top:8px"><span class="sub">Fiyat endeksi: ${pct(priceIndex(b),0)} (semt = %100)</span><button class="btn alt sm" data-a="topchain">Tüm şubelere uygula</button></div></div>
   <div class="card"><div class="row sb"><span>Tedarikçi: <b>${sp.n}</b></span><span class="step"><button data-a="cover" data-d="-1">−</button><b>${b.cover} gün</b><button data-a="cover" data-d="1">+</button></span></div><div class="sub">Stok gün sayısı: ürünler bu kadar günlük satışa yetecek şekilde sipariş edilir.</div></div>
-  ${cats.map(c=>`<div class="card">${head('🧺','green',c)}<div class="scroll-x"><table><tr><th>Ürün</th><th>Semt</th><th>Fiyat</th><th>Marj</th><th>Stok</th><th>Gün.sat.</th></tr>
-  ${MENU.map((m,i)=>m[2]==c?`<tr><td>${m[1]}</td><td>${TL(itemRef(b,i))}</td><td><span class="step"><button data-a="pstep" data-i="${i}" data-d="-1">−</button><b style="min-width:56px">${TL(itemPrice(b,i))}</b><button data-a="pstep" data-i="${i}" data-d="1">+</button></span></td><td style="color:${itemMargin(b,i)<.08?'var(--bad)':'var(--ok)'}">${pct(itemMargin(b,i),0)}</td><td style="color:${b.st[i]<b.avg[i]*.5?'var(--bad)':'inherit'}">${fmt(b.st[i])}</td><td>${fmt(b.avg[i])}</td></tr>`:'').join('')}</table></div></div>`).join('')}`;
+  ${cats.map(c=>`<div class="card">${head('🧺','green',c)}<div class="scroll-x"><table><tr><th>Ürün</th><th>Semt</th><th>Fiyat</th><th>Marj</th><th>Raf/Depo</th><th>Gün.sat.</th></tr>
+  ${MENU.map((m,i)=>m[2]==c&&isOn(b,i)?`<tr><td>${m[1]}</td><td>${TL(itemRef(b,i))}</td><td><span class="step"><button data-a="pstep" data-i="${i}" data-d="-1">−</button><b style="min-width:56px">${TL(itemPrice(b,i))}</b><button data-a="pstep" data-i="${i}" data-d="1">+</button></span></td><td style="color:${itemMargin(b,i)<.08?'var(--bad)':'var(--ok)'}">${pct(itemMargin(b,i),0)}</td><td style="color:${b.st[i]<b.avg[i]*.5?'var(--bad)':'inherit'}">${fmt(b.st[i])}/${fmt(b.dpo[i])}</td><td>${fmt(b.avg[i])}</td></tr>`:'').join('')}</table></div></div>`).join('')}`;
 }
 ACT.pstep=el=>{const b=branchById(S.sel.br),i=+el.dataset.i;setPrice(b,i,b.pm[i]+(+el.dataset.d)*.05);render()};
 ACT.ball=el=>{const b=branchById(S.sel.br);for(let i=0;i<MENU.length;i++)setPrice(b,i,b.pm[i]+(+el.dataset.d)*.05);render()};
