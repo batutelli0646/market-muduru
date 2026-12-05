@@ -6,6 +6,7 @@ function procure(b){
   const sp=sup(b);let total=0,vat=0;
   const arr=[];
   for(let i=0;i<MENU.length;i++){
+    if(!isOn(b,i))continue;
     const inb=b.inb.reduce((a,o)=>a+(o.items[i]||0),0);
     const tgt=b.avg[i]*b.cover;
     // acil alım: teslim süresi uzunsa ve stok bitiyorsa yerel toptancıdan

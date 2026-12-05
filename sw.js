@@ -1,5 +1,5 @@
 // Önce ağdan en yeni sürümü dener, internet yoksa önbellekten açar.
-const C='market-v12',FILES=['./','./index.html','./style.css','./geo-tr.js','./data.js','./sim.js','./fin.js','./ext.js','./biz.js','./ui-core.js','./ui-home.js','./ui-map.js','./ui-branch.js','./ui-kit.js','./ui-supply.js','./ui-mkt.js','./ui-bank.js','./ui-corp.js','./main.js','./manifest.json','./icon-192.png','./icon-512.png'];
+const C='market-v13',FILES=['./','./index.html','./style.css','./geo-tr.js','./data.js','./sim.js','./fin.js','./ext.js','./reg.js','./biz.js','./ui-core.js','./ui-home.js','./ui-map.js','./ui-branch.js','./ui-kit.js','./ui-supply.js','./ui-mkt.js','./ui-bank.js','./ui-reg.js','./ui-corp.js','./main.js','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

@@ -89,7 +89,8 @@ function dprof(pi,di){
   const semt=clamp(Math.round(40+tier*13+r()*20+(merkez?5:0)),10,100);
   const rentm2=Math.round(PRENT[cls]*[.6,1,1.5,2.3][tier]*(.85+r()*.3)*(.85+traffic/200));
   const lev=PLEV[cls]*[.94,1,1.04,1.1][tier];
-  return dcache[key]={pi,di,name,prov:pn,cls,tier,tn:TIERS[tier],pop,traffic,student,office,coast,rivals,semt,rentm2,lev,area,merkez:!!merkez,lock:TIERLOCK[TIERS[tier]]};
+  const RF=REGF[REG[pi]];
+  return dcache[key]={pi,di,name,prov:pn,cls,tier,tn:TIERS[tier],pop,traffic:clamp(Math.round(traffic*RF.den),12,98),student,office,coast,rivals,semt,rentm2:Math.round(rentm2*RF.rent),lev:lev*(1+(RF.inc-1)*.35),rf:RF,reg:REG[pi],area,merkez:!!merkez,lock:TIERLOCK[TIERS[tier]]};
 }
 /* ---- Zincir menüsü: [id,ad,kategori,referans fiyat (₺, KDV dahil),maliyet oranı (net fiyata göre),KDV,100 müşteride adet,esneklik,bozulma] ---- */
 const MENU=[
@@ -102,8 +103,11 @@ const MENU=[
  ['cikolata','Çikolata','Atıştırmalık',48,.68,.10,22,1.5,0],['dondurma','Dondurma','Atıştırmalık',70,.66,.10,10,1.4,.01],['tavuk','Tavuk (1 kg)','Et',150,.86,.01,16,.9,.04],
  ['et','Kırmızı et (1 kg)','Et',640,.88,.01,6,1.1,.04],['sebze','Sebze (karma)','Manav',95,.72,.01,48,1,.08],['meyve','Meyve (karma)','Manav',110,.72,.01,34,1.1,.08],
  ['temizlik','Deterjan','Temizlik',220,.76,.20,12,1.1,0],['kisisel','Kişisel bakım','Temizlik',150,.70,.20,12,1.3,0],['kagit','Kâğıt ürünler','Temizlik',160,.80,.20,14,1,0],
- ['kahve','Kahve','Temel gıda',180,.74,.10,8,1.3,0],['hazir','Hazır yemek','Hazır gıda',95,.66,.10,10,1.5,.03]
+ ['kahve','Kahve','Temel gıda',180,.74,.10,8,1.3,0],['hazir','Hazır yemek','Hazır gıda',95,.66,.10,10,1.5,.03],
+ ['bebekbezi','Bebek bezi','Bebek',320,.80,.20,5,1.2,0],['mama','Bebek maması','Bebek',140,.78,.10,4,1,0],['petmama','Kedi / köpek maması','Evcil hayvan',260,.78,.10,4,1.1,0],
+ ['organik','Organik sepet','Organik',210,.68,.01,5,1.4,.05],['glutensiz','Glutensiz ürünler','Organik',120,.70,.10,3,1.3,.01],['salata','Hazır salata','Hazır gıda',85,.64,.10,5,1.4,.07]
 ];
+const BASEN=28;
 const CRK=.96;
 const MI={};MENU.forEach((m,i)=>MI[m[0]]={i,id:m[0],n:m[1],cat:m[2],ref:m[3],cr:m[4],kdv:m[5],pen:m[6],el:m[7],wst:m[8]});
 const MID=MENU.map(m=>m[0]);

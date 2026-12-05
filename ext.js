@@ -15,7 +15,7 @@ const DEPOT=[
 const COLD={cost:4200000,up:25000,pr:2};
 const DCCOST=[0,2500000,6000000];
 const AGENCY=[{n:'Kendi ekibiniz',m:0,g:1},{n:'Butik ajans',m:60000,g:1.5,pr:1},{n:'Dijital ajans',m:180000,g:2.4,pr:3},{n:'Ulusal ajans',m:450000,g:4,pr:5}];
-const CATS=['Fırın','Süt','Kahvaltılık','Temel gıda','İçecek','Atıştırmalık','Et','Manav','Temizlik','Hazır gıda'];
+const CATS=['Fırın','Süt','Kahvaltılık','Temel gıda','İçecek','Atıştırmalık','Et','Manav','Temizlik','Hazır gıda','Bebek','Evcil hayvan','Organik'];
 const ORIGINS=[{id:'yerel',n:'Yerli üretici',cost:1,q:1,d:'Standart fiyat ve kalite.'},{id:'ciftci',n:'Çiftçi kooperatifi',cost:1.04,q:1.5,d:'Daha pahalı ama taze ve güvenilir: memnuniyet +3.',pr:2},{id:'ithal',n:'İthal ürün ağırlıklı',cost:.95,q:-1.5,d:'Ucuz ama kalite dalgalı: memnuniyet −2.',pr:1}];
 /* ---------- Durum ---------- */
 function xEnsure(){
@@ -23,7 +23,7 @@ function xEnsure(){
   const ci={};CATS.forEach(c=>ci[c]=1);
   S.x={fl:{van:0,kam:0,tir:0},dp:0,cold:0,ci,cih:[],con:[],org:'yerel',dc:{},
    so:{fol:0,post:false,ag:0,days:0},cs:640,late:0,sal:false,mgr:{},ipo:null,
-   frt:0};
+   frt:0,pl:{},pr:[],ph:[],cd:{},cdn:{},hg:{}};
   return S.x;
 }
 const pctS=(v)=>(v>=0?'+':'')+(v*100).toFixed(1).replace('.',',')+'%';
@@ -34,7 +34,7 @@ function costF(b,i){
   const x=xEnsure(),cat=MENU[i][2];
   const c=x.con.find(k=>k.cat==cat);
   let f=c?c.f:x.ci[cat];
-  f*=ORIGINS.find(o=>o.id==x.org).cost;
+  f*=ORIGINS.find(o=>o.id==x.org).cost*plCost(cat);
   f*=1-DEPOT[x.dp].disc;
   const op=S.branches.filter(q=>q.build<=0).length||1;
   f*=1-.008*Math.min(1,fleetCover()/op);
@@ -44,12 +44,13 @@ function costF(b,i){
 function xCold(){return xEnsure().cold}
 function xSatBonus(b){
   const x=xEnsure();let s=ORIGINS.find(o=>o.id==x.org).q;
-  s+=Math.min(3,x.so.fol/400000);
+  s+=Math.min(3,x.so.fol/400000)+plSat()+shelfOf(b).s+Math.min(3,nicheCount(b)*.6)-(1-variety(b))*35;
   return s;
 }
 function xDemand(b){
   const x=xEnsure();let m=1+Math.min(.06,x.so.fol/5e6);
   if(x.dc[xRegion(b)])m*=1+.01*x.dc[xRegion(b)];
+  m*=.88+.12*variety(b)+Math.min(.05,nicheCount(b)*.01);
   return m;
 }
 function xOutage(){const x=xEnsure();const op=S.branches.filter(q=>q.build<=0).length||1;return Math.max(.01,.08-.06*Math.min(1,fleetCover()/op)-x.dp*.012)}
@@ -78,7 +79,7 @@ function setAgency(k){const x=xEnsure(),A=AGENCY[k];if(level()<(A.pr||0)+1)retur
 function postCost(){return Math.round(2500*S.infl)}
 /* ---------- Günlük/aylık kancalar ---------- */
 function xDay(){
-  const x=xEnsure();
+  const x=xEnsure();promoDay();
   // hammadde endeksi: günlük küçük hareket
   for(const c of CATS){let v=x.ci[c];v+=(1-v)*.01+gauss()*.006+(S.monthInfl||.02)/30*.7;x.ci[c]=clamp(v,.8,1.9)}
   for(let i=x.con.length-1;i>=0;i--){if(--x.con[i].left<=0){addNews(x.con[i].cat+' sözleşmesi sona erdi.','i');x.con.splice(i,1)}}
@@ -105,7 +106,7 @@ function xMonth(m,di){
   if(x.sal){const cb=m.wages*.005;S.cash+=cb;m.other-=cb}
   if(x.so.ag){const a=AGENCY[x.so.ag].m*S.infl;S.cash-=a;m.mkt+=a}
   for(const b of S.branches)b.ms={rev:0,net:0,cust:0,cogs:0,waste:0,com:0,d:0};
-  xCredit();xIpoMonth(m);
+  plMonth(m);xCredit();xIpoMonth(m);
   x.cih.push(+(CATS.reduce((a,c)=>a+x.ci[c],0)/CATS.length).toFixed(3));if(x.cih.length>36)x.cih.shift();
 }
 /* ---------- Kredi notu ---------- */

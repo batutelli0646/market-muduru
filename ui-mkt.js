@@ -1,9 +1,9 @@
 'use strict';
 /* Pazarlama: Sosyal medya, Dijital reklam, Açık hava, TV reklamı, Influencer */
 function rMarketing(){
-  const x=xEnsure(),subs=[['sos','Sosyal medya','📱','','pink'],['dig','Dijital reklam','💻','','blue'],['out','Açık hava','🪧','','orange'],['tv','TV reklamı','📺','','purple'],['inf','Influencer','🤳','','teal']];
+  const x=xEnsure(),subs=[['sos','Sosyal medya','📱','','pink'],['dig','Dijital reklam','💻','','blue'],['out','Açık hava','🪧','','orange'],['tv','TV reklamı','📺','','purple'],['inf','Influencer','🤳','','teal'],['kmp','Kampanya günleri','🎯','','green']];
   return `<h2>Pazarlama</h2><div class="grid g3" style="margin-bottom:10px">${stat('📈','gold','Bilinirlik','%'+num(S.aw,1),'Talep +%'+num(S.aw*.41,1))}${stat('👥','pink','Takipçi',fmt(Math.round(x.so.fol)))}${stat('🎯','green','Aktif kampanya',String(S.mkt.length))}</div>`+
-  split('mkt',subs,'sos',c=>c=='sos'?mktSocial(x):mktGroup(c));
+  split('mkt',subs,'sos',c=>c=='sos'?mktSocial(x):c=='kmp'?mktPromo(x):mktGroup(c));
 }
 function campCard(M){
   const lk=level()<M.pr+1,act=S.mkt.find(q=>q.id==M.id);

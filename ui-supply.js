@@ -3,9 +3,9 @@
 const fdate=t=>{const d=dateInfo(t);return d.d+' '+MONN[d.m].slice(0,3)};
 function rSupply(){
   const x=xEnsure(),open=S.branches.filter(b=>b.build<=0);
-  const subs=[['ted','Tedarikçiler','🏭','','blue'],['filo','Filo ve Dağıtım','🚚','','orange'],['depo','Depo','🏬','','purple'],['soz','Sözleşmeler','📝','','green'],['dag','Dağıtım ağı','🗺️','','teal']];
+  const subs=[['ted','Tedarikçiler','🏭','','blue'],['filo','Filo ve Dağıtım','🚚','','orange'],['depo','Depo','🏬','','purple'],['soz','Sözleşmeler','📝','','green'],['dag','Dağıtım ağı','🗺️','','teal'],['pl','Özel markalar','🏷️','','pink']];
   return `<h2>Tedarik</h2><div class="grid g3" style="margin-bottom:10px">${stat('📦','blue','Stok değeri',TLK(stockValue()))}${stat('🧾','red','Tedarikçi borcu',TLK(payTotal()))}${stat('🚚','orange','Yoldaki sipariş',String(open.reduce((a,b)=>a+b.inb.length,0)))}</div>`+
-  split('sup',subs,'ted',c=>({ted:supTed,filo:supFilo,depo:supDepo,soz:supSoz,dag:supDag}[c])(open,x));
+  split('sup',subs,'ted',c=>({ted:supTed,filo:supFilo,depo:supDepo,soz:supSoz,dag:supDag,pl:supPl}[c])(open,x));
 }
 function supTed(open){
   const due=S.pay.slice().sort((a,b)=>a[0]-b[0]);

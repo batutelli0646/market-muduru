@@ -1,6 +1,6 @@
 'use strict';
 /* Şubeler: liste, filtre, zincir menüsü, şube detayı */
-const BSUB=['Özet','Menü ve fiyat','Personel','Dükkân ve POS'];
+const BSUB=['Özet','Menü ve fiyat','Personel','Dükkân ve POS','Raf ve ürün'];
 function branchById(id){return S.branches.find(b=>b.id==id)}
 function stChip(b){return b.build>0?chip('İnşaat '+b.build+' g','warn'):b.off>0?chip('Kapalı','bad'):chip('Açık','ok')}
 function bEst(b){return branchDailyEst(b)}
@@ -54,13 +54,13 @@ function rChainMenu(){
 ACT.chainstep=el=>{const i=+el.dataset.i,d=+el.dataset.d;for(const b of S.branches)setPrice(b,i,b.pm[i]+d*.05);render()};
 ACT.chainall=el=>{const d=+el.dataset.d;for(const b of S.branches)for(let i=0;i<MENU.length;i++)setPrice(b,i,b.pm[i]+d*.05);render()};
 /* ---------- Şube detayı ---------- */
-const BSUBI=[['📊','gold'],['🏷️','green'],['👥','blue'],['🏬','purple']];
+const BSUBI=[['📊','gold'],['🏷️','green'],['👥','blue'],['🏬','purple'],['🧺','teal']];
 function rBranch(b){
   const s=S.sel.bs||0;
   return `<div class="row sb"><h2 style="flex:1">${esc(b.name)}</h2><button class="btn alt sm" data-a="bback">← Şubeler</button></div>
   <div class="sub" style="margin:-2px 0 8px">${esc(b.dp.prov)} / ${esc(b.dp.name)} · ${BT[b.type].n} · ${UPG[b.lvl].n} ${stChip(b)}</div>
   <div class="snav">${BSUB.map((t,i)=>`<button class="${s==i?'on':''}" data-a="bsub" data-s="${i}">${tile(BSUBI[i][0],BSUBI[i][1])}<span>${t}</span></button>`).join('')}</div>
-  ${[bSummary,bMenu,bStaff,bShop][s](b)}`;
+  ${[bSummary,bMenu,bStaff,bShop,bShelf][s](b)}`;
 }
 function satBreak(b){
   const d=b.day,pi=priceIndex(b),sp=sup(b);

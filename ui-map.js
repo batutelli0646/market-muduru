@@ -57,7 +57,7 @@ function rDistCard(pi,di){
   if(ins!=null&&!lk&&!tb){const e=estimate(pi,di,type,1);est=`<div class="okbox">🔎 Yer gezildi: günlük tahmini müşteri <b>${fmt(e.lo)}–${fmt(e.hi)}</b>, aylık ciro yaklaşık <b>${TLK(e.rev[0]*30)}–${TLK(e.rev[1]*30)}</b>. Rakip market: ${dp.rivals}.</div>`}
   return `<div class="card hl"><div class="row sb"><h3 style="font-size:16px;margin:0">${esc(dp.name)} <span class="sub">${P[0]}</span></h3>${chip(dp.tn,'')}</div>
   <div class="grid g4" style="margin:8px 0">${kpi('Nüfus',popStr(dp.pop))}${kpi('Trafik',dp.traffic)}${kpi('Semt skoru',dp.semt)}${kpi('Rakip market',dp.rivals)}${kpi('Öğrenci',pct(dp.student/100,0))}${kpi('Ofis',pct(dp.office/100,0))}${kpi('Kira ₺/m²',TL(dp.rentm2))}${kpi('Fiyat düzeyi',(dp.lev>=1?'+':'')+num((dp.lev-1)*100,0)+'%')}</div>
-  ${dp.coast?'<div class="sub">🌊 Kıyı ilçesi</div>':''}
+  ${regTag(dp)}${dp.coast?'<div class="sub">🌊 Kıyı ilçesi</div>':''}
   ${mine.length?`<div class="sub" style="margin:6px 0">Şubeleriniz: ${mine.map(b=>`<a href="#" data-a="openb" data-b="${b.id}" style="color:var(--gold)">${esc(b.name)}</a>`).join(', ')}</div>`:''}
   ${ins==null&&!lk?`<button class="btn alt sm" data-a="inspect">🔎 Yer gez (${TL(inspectCost(dp))})</button>`:''}
   <h3 style="margin:10px 0 6px">Şube tipi</h3><div class="row wr" style="gap:5px">${tchips}</div>

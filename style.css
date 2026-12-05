@@ -179,3 +179,10 @@ h2{display:flex;align-items:center;gap:8px}h2:after{content:"";flex:1;height:1px
 .zoombar{display:flex;align-items:center;justify-content:center;gap:12px;margin:-4px 0 10px;color:var(--mut);font-size:12px}
 .zoombar .btn{min-width:38px}
 .dotc{width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:var(--blue)}.dotc.w{background:var(--warn)}
+.hb .hr{display:grid;grid-template-columns:96px 1fr 70px;gap:6px;align-items:center;font-size:12px;margin:6px 0}
+.hb .hn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .hbar{display:block;height:10px;background:var(--card2);border-radius:5px;overflow:hidden}
+.hb .hbar i{display:block;height:100%;border-radius:5px}
+.hb b{text-align:right;font-size:12px}
+.catrow{margin:8px 0}.catrow>b{display:block;font-size:12px;margin-bottom:4px}
+.row.wr{flex-wrap:wrap}

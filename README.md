@@ -15,3 +15,9 @@ Tek bir mahalle marketinden Türkiye çapında bir market zincirine uzanan, tara
 
 ## Dosyalar
 `index.html`, `style.css`, `geo-tr.js` (sadeleştirilmiş sınırlar: OSM + geoBoundaries), `data.js`, `sim.js`, `fin.js`, `ext.js` (tedarik, depo, sözleşme, filo, sosyal medya, kredi notu), `biz.js`, `ui-*.js`, `main.js`, `sw.js`, `manifest.json`. Her dosya 1000 satırın altındadır.
+
+## v13
+- Bölgesel farklar: 7 bölgede kira, satın alma gücü, ücret ve yoğunluk katsayıları (Doğu ucuz/düşük gelir, Marmara pahalı/yoğun).
+- Şube yönetimi: ürün aç/kapat (6 niş ürün), 5 raf düzeni, kategori bazlı özel marka (3 seviye).
+- Kampanya günleri: indirim günü, 3 al 2 öde, hafta sonu fırsatı.
+- İstatistik sekmesi: bölge ısı haritası, şube sıralaması/karşılaştırma, kategori marjı, kampanya ve özel marka sonuçları.

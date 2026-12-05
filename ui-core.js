@@ -16,13 +16,14 @@ const TABS=[
  {id:'subeler',n:'Şubeler',ic:'🏪',live:1,r:()=>rBranches()},
  {id:'tedarik',n:'Tedarik',ic:'📦',r:()=>rSupply()},
  {id:'pazarlama',n:'Pazarlama',ic:'📣',r:()=>rMarketing()},
+ {id:'istatistik',n:'İstatistik',ic:'📈',r:()=>rStats()},
  {id:'banka',n:'Banka',ic:'🏦',live:1,r:()=>rBank()},
  {id:'sirket',n:'Şirket',ic:'🏢',r:()=>rCompany()},
  {id:'online',n:'Online',ic:'🌐',r:()=>rOnline(),lock:()=>!onlineUnlock()}
 ];
 function tabById(id){return TABS.find(t=>t.id==id)}
 function go(id){S.sel.tab=id;S.sel.br=null;S.sel.bs=0;render(true)}
-const TABC={ana:'gold',harita:'green',subeler:'blue',platform:'orange',tedarik:'purple',pazarlama:'pink',prestij:'gold',yatirim:'teal',siralama:'orange',banka:'green',sirket:'blue',online:'gray'};
+const TABC={ana:'gold',harita:'green',subeler:'blue',platform:'orange',tedarik:'purple',pazarlama:'pink',prestij:'gold',yatirim:'teal',siralama:'orange',banka:'green',sirket:'blue',online:'gray',istatistik:'teal'};
 function renderNav(){
   const L=TABS.slice().sort((a,b)=>(b.id=='online')-(a.id=='online'));
   $('#nav').innerHTML=L.map(t=>{const lk=t.lock&&t.lock();return `<button class="nb${S.sel.tab==t.id?' on':''}${lk?' lk':''}${t.id=='online'?' first':''}" data-a="tab" data-t="${t.id}">${tile(lk?'🔒':t.ic,lk?'gray':TABC[t.id])}<span>${t.n}</span>${t.id=='banka'&&S.cash<0?'<span class="dot"></span>':''}</button>`}).join('');
@@ -119,7 +120,7 @@ function loadGame(){
 }
 function rebuildSave(){
   for(const b of S.branches){b.dp=dprof(b.pi,b.di);b.base=baseCust(b);b.dm=0}
-  seedRng(S.seed);S.speed=0;xEnsure();
+  seedRng(S.seed);S.speed=0;xEnsure();xFix();
   if(S.inv&&S.inv.depo&&S.x.dp<1)S.x.dp=1;if(S.inv&&S.inv.soguk&&!S.x.cold)S.x.cold=1;
   for(const b of S.branches){delete b.staff.kurye;delete b.plat}
   delete S.rivals;delete S.x.mkt;delete S.x.fr;
