@@ -10,9 +10,10 @@ const DEPTS=[
  {id:'temiz',n:'Temizlik',c:'#2FB3A8',cost:5000},{id:'kuru',n:'Atıştırmalık',c:'#B8693A',cost:12000},
  {id:'dondur',n:'Dondurma',c:'#5BC0DE',cost:16000},{id:'bebek',n:'Bebek & Bakım',c:'#E58FB4',cost:20000},
  {id:'ev',n:'Ev & Mutfak',c:'#7B8F3A',cost:24000},{id:'evcil',n:'Evcil Hayvan',c:'#A9744F',cost:28000},
- {id:'elek',n:'Elektronik',c:'#4F5D75',cost:45000}];
+ {id:'elek',n:'Elektronik',c:'#4F5D75',cost:45000},
+ {id:'kozm',n:'Kozmetik',c:'#C2579A',cost:30000},{id:'kirt',n:'Kırtasiye',c:'#3F7FBF',cost:18000},{id:'oyun',n:'Oyuncak',c:'#E5703A',cost:34000}];
 // marka adları: ekonomik, standart, premium (kendi markan: dördüncü kademe)
-const BR={manav:['Pazar Tezgâhı','Bahçe Taze','Organik Vadi'],temel:['Günlük','Altın Başak','Sultan Sofrası'],sut:['Köy Sofrası','Mavi Çiftlik','Ada Çiftliği'],firin:['Mahalle Fırını','Taş Fırın','Sarı Buğday'],icecek:['Çınar','Buzdağı','Alp Kaynak'],et:['Çiftlik Yolu','Kırmızı Bayrak','Mera Premium'],temiz:['Pırıl','Köpük','Ferah Plus'],kuru:['Tıkır','Çıtır Köşk','Gurme Atölye'],dondur:['Kar Tanesi','Buz Sarayı','Kuzey Krema'],bebek:['Minik','Pamuk Bebek','Anne Seçimi'],ev:['Evim','Dayanıklı','Atölye Pro'],evcil:['Pati','Tüylü Dost','Pati Premium'],elek:['Voltix','Teknova','Aurion']};
+const BR={manav:['Pazar Tezgâhı','Bahçe Taze','Organik Vadi'],temel:['Günlük','Altın Başak','Sultan Sofrası'],sut:['Köy Sofrası','Mavi Çiftlik','Ada Çiftliği'],firin:['Mahalle Fırını','Taş Fırın','Sarı Buğday'],icecek:['Çınar','Buzdağı','Alp Kaynak'],et:['Çiftlik Yolu','Kırmızı Bayrak','Mera Premium'],temiz:['Pırıl','Köpük','Ferah Plus'],kuru:['Tıkır','Çıtır Köşk','Gurme Atölye'],dondur:['Kar Tanesi','Buz Sarayı','Kuzey Krema'],bebek:['Minik','Pamuk Bebek','Anne Seçimi'],ev:['Evim','Dayanıklı','Atölye Pro'],evcil:['Pati','Tüylü Dost','Pati Premium'],elek:['Voltix','Teknova','Aurion'],kozm:['Bahar','Lila','Seda Paris'],kirt:['Kalem Köşesi','Okul Yolu','Atölye Kağıt'],oyun:['Neşeli','Rengarenk','Bilge Oyun']};
 const TIERS=['Ekonomik','Standart','Premium','Kendi Markam'],TC=[.78,1,1.4,.62],TR=[.85,1,1.35,.88],NEED=[1,0,2,3];
 // id, ad, reyon, alış, piyasa fiyatı, raf ömrü (gün, 999 = bozulmaz), talep ağırlığı, sepetteki en çok adet
 const BP=[
@@ -28,19 +29,22 @@ const BP=[
  ['bez','Bebek bezi 40’lı','bebek',160,240,999,4,1],['sampuan','Şampuan 500 ml','bebek',55,90,999,5,1],['dis','Diş macunu','bebek',30,52,999,5,2],['mama','Bebek maması','bebek',70,110,999,3,1],
  ['pil','AA pil 4’lü','ev',40,70,999,3,2],['ampul','LED ampul','ev',25,45,999,3,2],['tava','Tava 24 cm','ev',180,290,999,2,1],['bardak','Cam bardak seti','ev',90,150,999,2,1],
  ['kedi','Kedi maması 1 kg','evcil',90,140,999,4,1],['kopek','Köpek maması 2 kg','evcil',160,240,999,3,1],['kum','Kedi kumu 5 L','evcil',70,110,999,3,1],
- ['sarj','Şarj aleti','elek',120,220,999,3,1],['kulak','Kulaklık','elek',150,280,999,2,1],['power','Powerbank','elek',200,360,999,2,1]];
+ ['sarj','Şarj aleti','elek',120,220,999,3,1],['kulak','Kulaklık','elek',150,280,999,2,1],['power','Powerbank','elek',200,360,999,2,1],
+ ['parfum','Parfüm 50 ml','kozm',220,380,999,2,1],['ruj','Ruj','kozm',70,130,999,3,1],['krem','El kremi','kozm',35,65,999,4,2],['sabun','Sabun 4’lü','kozm',28,50,999,5,2],
+ ['defter','Defter 80 yaprak','kirt',20,38,999,7,3],['kalem','Kurşun kalem 12’li','kirt',25,45,999,6,2],['canta','Okul çantası','kirt',280,480,999,2,1],['boya','Pastel boya','kirt',45,80,999,4,1],
+ ['lego','Yapı blokları seti','oyun',150,260,999,3,1],['bebekm','Oyuncak bebek','oyun',90,160,999,3,1],['araba','Oyuncak araba','oyun',40,75,999,4,2],['puzzle','Yapboz 100 parça','oyun',50,90,999,3,1]];
 const PR=[];
 BP.forEach(a=>{for(let t=0;t<4;t++)PR.push({id:a[0]+t,b:a[0],t,n:t<3?BR[a[2]][t]:'Kendi Markam',pn:a[1],d:a[2],cost:Math.round(a[3]*TC[t]*10)/10,ref:Math.round(a[4]*TR[t]*2)/2,life:a[5],w:a[6],mq:a[7]});});
 // mevsim çarpanları: kış, ilkbahar, yaz, sonbahar
-const SEAS={dondurma:[.3,.8,2.5,.8],pizza:[1.2,1,.7,1.1],ayran:[.6,1,1.6,1],su:[.8,1,1.5,1],kola:[.8,1,1.4,1],meyve:[.9,1,1.3,1],cay:[1.4,1,.7,1.1],karpuz:[.05,.3,2.5,.4],mandalina:[2.2,.4,.02,1],sucuk:[1.3,1,.8,1],kuruyem:[1.3,1,.8,1.1],cikolata:[1.3,1,.8,1],pil:[1.2,1,1,1],muz:[1,1,.8,1]};
+const SEAS={dondurma:[.3,.8,2.5,.8],pizza:[1.2,1,.7,1.1],ayran:[.6,1,1.6,1],su:[.8,1,1.5,1],kola:[.8,1,1.4,1],meyve:[.9,1,1.3,1],cay:[1.4,1,.7,1.1],karpuz:[.05,.3,2.5,.4],mandalina:[2.2,.4,.02,1],sucuk:[1.3,1,.8,1],kuruyem:[1.3,1,.8,1.1],cikolata:[1.3,1,.8,1],pil:[1.2,1,1,1],muz:[1,1,.8,1],defter:[.6,.8,.5,2],kalem:[.6,.8,.5,2],canta:[.5,.7,.4,2.4],boya:[.6,.8,.5,2],lego:[1.6,.9,.9,1],bebekm:[1.5,.9,.9,1],araba:[1.4,1,1,1],puzzle:[1.5,.9,.8,1],parfum:[1.3,1,.8,1.2]};
 // özel günler (yıl 120 gün): [başlangıç günü, bitiş günü, ad, müşteri çarpanı, sepet çarpanı, ürün talep çarpanları]
 const SPEC=[
- [5,7,'Yılbaşı alışverişi',1.35,1.2,{cikolata:2,kuruyem:2,kola:1.6,meyve:1.4}],
+ [5,7,'Yılbaşı alışverişi',1.35,1.2,{cikolata:2,kuruyem:2,kola:1.6,meyve:1.4,lego:2.5,bebekm:2.5,araba:2,parfum:2}],
  [36,54,'Ramazan ayı',1.1,1.15,{pirinc:1.6,makarna:1.5,yag:1.5,yumurta:1.5,peynir:1.5,ayran:1.5,tavuk:1.3,cay:1.3}],
- [55,57,'Ramazan Bayramı',1.5,1.3,{cikolata:2.5,kuruyem:2,meyve:1.5,kek:2}],
+ [55,57,'Ramazan Bayramı',1.5,1.3,{cikolata:2.5,kuruyem:2,meyve:1.5,kek:2,araba:2,lego:1.8,parfum:1.8}],
  [84,87,'Kurban Bayramı',1.4,1.3,{tavuk:1.8,kiyma:2.2,sucuk:1.5}],
- [91,100,'Okul açılışı',1.15,1.1,{biskuvi:2,cips:1.5,cikolata:1.5,ayran:1.3}],
- [110,113,'Efsane Cuma',1.5,1.15,{sarj:3,kulak:3,power:3,tava:2,bardak:2,bez:1.5}]];
+ [91,100,'Okul açılışı',1.15,1.1,{biskuvi:2,cips:1.5,cikolata:1.5,ayran:1.3,defter:3,kalem:3,canta:3,boya:2.5}],
+ [110,113,'Efsane Cuma',1.5,1.15,{sarj:3,kulak:3,power:3,tava:2,bardak:2,bez:1.5,lego:2,parfum:2}]];
 const TY=[{n:'Normal',b:1,s:1,p:18,c:'#3E7CB1',a:[.9,1.2,.8,.9]},{n:'İndirimci',b:.9,s:1.8,p:20,c:'#E0A100',a:[1.7,1,.35,1.2]},{n:'Aile',b:1.8,s:1.1,p:25,c:'#2E9E6B',a:[1.1,1.2,.9,1]},{n:'Aceleci',b:.6,s:.6,p:8,c:'#D9382C',a:[.8,1,1.3,.8]},{n:'Gurme',b:.9,s:.4,p:15,c:'#8A5BC7',a:[.25,.8,2.4,.5]}];
 const HM=[.55,.8,.9,1,1.3,1.5,1.2,.9,.9,1.1,1.5,1.7,1.3,.7]; // 08:00 - 22:00 saatlik yoğunluk
 const EV=[
@@ -61,8 +65,10 @@ const UP=[
  {k:'shelf',g:0,n:'Raf kapasitesi',d:'Her ürün için +30 adet stok alanı.',c:[4000,9000,18000,35000,70000,140000]},
  {k:'cool',g:0,n:'Soğutma sistemi',d:'Taze ürünlerin raf ömrü +1 gün.',c:[8000,20000]},
  {k:'self',g:0,n:'Self servis kasa',d:'Maaşsız ek kasa, biraz daha yavaş.',c:[7000,15000,30000]},
+ {k:'depo',g:0,n:'Depo',d:'Toplu alımları %8 ucuza depoya al (çabuk bozulan taze ürünler hariç). Depo ürün başına 150 adet/seviye tutar, her saat başı raflara sevkiyat yapar. Günlük işletme gideri vardır.',c:[15000,40000,90000]},
  {k:'solar',g:0,n:'Enerji tasarrufu',d:'Elektrik gideri %20 düşer.',c:[5000,12000,25000]},
  {k:'brand',g:1,n:'Marka ortaklıkları',d:'1: Ekonomik markalar. 2: Premium markalar. 3: Kendi markan (yüksek kâr, tanınması zaman alır).',c:[8000,20000,45000]},
+ {k:'fab',g:1,rq:3,n:'Kendi marka fabrikası',d:'Kendi markanın maliyeti −%12/seviye, raf ömrü +1 gün/seviye ve marka tanınırlığı her gün artar. Marka ortaklıkları 3. seviye gerekir. Günlük işletme gideri vardır.',c:[60000,150000,350000]},
  {k:'loy',g:1,n:'Sadakat kartı',d:'Müşteri sayısı %8/seviye artar.',c:[6000,15000,35000]},
  {k:'toptan',g:1,n:'Toptan sözleşmesi',d:'Alış fiyatları %5/seviye düşer.',c:[10000,25000,60000]},
  {k:'egit',g:1,n:'Personel eğitimi',d:'Kasiyerler %15/seviye hızlanır.',c:[8000,16000,32000]},
@@ -97,6 +103,9 @@ const ACH=[
  ['rak','Rakibe rağmen','2 rakip varken kârla kapat',8000,(r,g)=>g.comp>=2&&r.net>0],
  ['full','Boş raf yok','En az 60 müşteriyle rafta ürün kaçırmadan kapat',4000,r=>r.n>=60&&r.miss===0],
  ['pr','Kampanya ustası','5 üründe aynı anda kampanya yap',2000,(r,g)=>Object.values(g.promo).filter(v=>v).length>=5],
+ ['fab','Fabrikatör','Kendi marka fabrikasını kur',15000,(r,g)=>g.lv.fab>0],
+ ['d16','Her şey var','Tüm 16 reyonu aç',40000,(r,g)=>g.dp.length>=DEPTS.length],
+ ['war','Fiyat savaşı gazisi','Rakibin fiyat savaşı sürerken kârla kapat',6000,(r,g)=>g.war>0&&r.net>0],
  ['mor','Mutlu ekip','Personel morali 90’ın üstüne çıksın',4000,(r,g)=>g.mor>=90]];
 // mağaza krokisi (tuval birimi)
 const W=360,H=250,ENT={x:350,y:150},SW=76,SHH=24,SH=DEPTS.map((d,i)=>[10+(i%4)*86,22+Math.floor(i/4)*38]);

@@ -17,3 +17,9 @@ Tarayıcıda oynanan, tek dosyalık süpermarket yönetim simülasyonu. `index.h
 - Ses efektleri, müzik, hareketli müşteriler
 - Toplu fiyat işlemleri, yumuşatılmış enflasyon, tek reklam menüsü
 - Dosyalar: index.html, style.css, data.js, game.js, ui.js (hepsi 1000 satırın altında)
+
+## Güncelleme 3
+- Rakip market: fiyat savaşları, rakibi satın alma
+- Depo (toplu alım, saatlik sevkiyat) ve kendi marka fabrikası
+- Grafikler (günlük net kâr, ürün satışları), 3 yeni reyon (Kozmetik, Kırtasiye, Oyuncak)
+- Otomatik reklam: tek menüden seç, her sabah kendiliğinden verilir

@@ -9,8 +9,9 @@ const lp=()=>PR.filter(x=>G.dp.includes(x.d)&&G.p[x.id].on&&avail(x));
 const avail=x=>G.lv.brand>=NEED[x.t];
 const stock=x=>G.p[x.id].st.reduce((s,b)=>s+b.q,0);
 const cap=()=>80+30*G.lv.shelf;
-const life=x=>x.life>=999?999:x.life+G.lv.cool;
-const cost=x=>Math.round(G.p[x.id].cb*G.p[x.id].cm*((G.ev&&G.ev.costM)||1)*SUP[G.sup].cm*G.barg*(1-.05*G.lv.toptan)*10)/10;
+const life=x=>x.life>=999?999:x.life+G.lv.cool+(x.t===3?G.lv.fab:0);
+const whStock=x=>G.p[x.id].wh.reduce((s,b)=>s+b.q,0),whCap=()=>150*G.lv.depo,rivalIdx=()=>G.comp&&G.war?.92:1;
+const cost=x=>Math.round(G.p[x.id].cb*G.p[x.id].cm*((G.ev&&G.ev.costM)||1)*SUP[G.sup].cm*G.barg*(1-.05*G.lv.toptan)*(x.t===3?1-.12*G.lv.fab:1)*10)/10;
 const dow=()=>(G.day-1)%7,season=()=>Math.floor(((G.day-1)%120)/30);
 const sm=b=>(SEAS[b]||[1,1,1,1])[season()];
 const specialAt=d=>{const y=(d-1)%120+1;return SPEC.find(s=>y>=s[0]&&y<=s[1])||null;};
@@ -27,11 +28,11 @@ const ptsNow=()=>G.profit>=5e6?Math.floor(Math.sqrt(G.profit/250000)):0;
 function newGame(c){
  c=c||{};
  const p={};
- PR.forEach(x=>p[x.id]={price:x.ref,cb:x.cost,rf:x.ref,cm:1,st:[],sold:0,rev:0,want:0,ema:x.t===1?25:12,on:x.t===1&&(x.d==='manav'||x.d==='temel')});
+ PR.forEach(x=>p[x.id]={price:x.ref,cb:x.cost,rf:x.ref,cm:1,st:[],wh:[],sold:0,rev:0,want:0,ema:x.t===1?25:12,on:x.t===1&&(x.d==='manav'||x.d==='temel')});
  const lv={};UP.forEach(u=>lv[u.k]=0);
  return{v:2,day:1,cash:20000+3000*(c.pt||0),pt:c.pt||0,city:c.city||0,runs:c.runs||0,rep:55,phase:'prep',dp:['manav','temel'],lv,
   staff:{kas:1,rey:0,tem:0,bar:0,kur:0},p,auto:false,ad:0,ev:null,hist:[],profit:0,rpt:null,over:false,br:0,comp:0,brand:10,ach:{},
-  promo:{},place:{},sup:0,barg:1,debt:0,mor:70,shift:0,ask:false,askDays:0,wm:1,track:true,snd:true,mus:false};
+  promo:{},place:{},war:0,aad:0,sup:0,barg:1,debt:0,mor:70,shift:0,ask:false,askDays:0,wm:1,track:true,snd:true,mus:false};
 }
 // eksik alanları tamamlar: eski kayıtlar yeni sürümde bozulmadan açılır
 function fill(g){
@@ -40,6 +41,7 @@ function fill(g){
  for(const k in n.lv)if(!(k in g.lv))g.lv[k]=n.lv[k];
  for(const k in n.staff)if(!(k in g.staff))g.staff[k]=n.staff[k];
  for(const k in n.p)if(!(k in g.p))g.p[k]=n.p[k];
+ for(const k in g.p)if(!g.p[k].wh)g.p[k].wh=[];
  g.ad=+g.ad||0;
  return g;
 }
@@ -60,7 +62,7 @@ function pIdx(){
 }
 function traffic(m){
  let t=(3.5+.6*G.dp.length+2.5*G.lv.size+1.5*G.lv.kargo+G.lv.fatura)*HM[Math.min(13,Math.floor(m/60))];
- t*=(.6+.8*G.rep/100)*clamp(1-(pIdx()-1)*(1.5+.3*G.comp),.4,1.35)*(1+.08*G.lv.loy)*(1-.07*G.comp);
+ t*=(.6+.8*G.rep/100)*clamp(1-(pIdx()-rivalIdx())*(1.5+.3*G.comp),.4,1.35)*(1+.08*G.lv.loy)*(1-.07*G.comp);
  const sp=specialAt(G.day);
  t*=((G.ev&&G.ev.tm)||1)*(sp?sp[3]:1)*(G.ad?AD[G.ad-1][2]:1)*(dow()>=5?1.2:1)*(1+.05*G.pt)*CITY[G.city].tm;
  t*=1+Math.min(.1,.02*Object.values(G.promo).filter(v=>v).length)+(dealBase()?.12:0);
@@ -79,8 +81,28 @@ function order(id,q,quiet){
  if(l&&l.age===0&&l.c===c)l.q+=q;else p.st.push({q,age:0,c});
  return q*c;
 }
+// depo: toplu alım %8 ucuz, her saat raflara sevkiyat yapılır
+const whCost=x=>Math.round(cost(x)*.92*10)/10;
+function buyWh(id,q){
+ const x=PR.find(a=>a.id===id),c=whCost(x),p=G.p[id];
+ q=Math.min(q,whCap()-whStock(x),Math.floor(G.cash/c));
+ if(q<=0)return 0;
+ G.cash-=q*c;p.wh.push({q,age:0,c});return q*c;
+}
+function pull(x){
+ const p=G.p[x.id];let r=cap()-stock(x);
+ while(r>0&&p.wh.length){const b=p.wh[0],t=Math.min(r,b.q);p.st.push({q:t,age:b.age,c:b.c});b.q-=t;r-=t;if(!b.q)p.wh.shift();}
+ p.st.sort((a,b)=>b.age-a.age);
+}
+function fillWh(d){lp().filter(x=>(!d||x.d===d)&&life(x)>=8).forEach(x=>buyWh(x.id,Math.min(whCap(),Math.ceil(Math.max(10,G.p[x.id].ema*4)))-whStock(x)));}
+function buyAd(){
+ const a=AD[G.aad-1];
+ if(a&&!G.ad&&G.cash>=$$(a[1])*3){G.cash-=$$(a[1]);G.ad=G.aad;return true;}
+ return false;
+}
 function autoFill(d){
  lateHit=0;
+ if(G.lv.depo)lp().filter(x=>!d||x.d===d).forEach(pull);
  lp().filter(x=>!d||x.d===d).forEach(x=>order(x.id,Math.min(cap(),Math.ceil(Math.max(8,G.p[x.id].ema*1.3)))-stock(x),true));
  if(lateHit)hooks.toast('Bazı teslimatlar eksik geldi');
 }
@@ -149,6 +171,7 @@ function layout(){
 }
 function tick(){
  S.m++;
+ if(G.lv.depo&&S.m%60===0)lp().forEach(pull);
  const tr=traffic(S.m-1),lam=tr/60;let n=Math.floor(lam)+(R()<lam%1?1:0);
  const capN=22+14*G.lv.size;
  for(;n>0;n--){
@@ -183,14 +206,16 @@ function closeDay(){
  const st=S.st,save=Math.min(.7,.08*G.staff.rey+SUP[G.sup].save),L0=G.ev&&G.ev.cf?1:0;
  let spoil=0,spoilN=0;
  PR.forEach(x=>{
-  const p=G.p[x.id];if(!p.st.length)return;
+  const p=G.p[x.id];if(!p.st.length&&!p.wh.length)return;
   const L=life(x)>=999?999:Math.max(1,life(x)-L0);
-  p.st.forEach(b=>b.age++);
-  p.st=p.st.filter(b=>{if(b.age>=L){spoil+=b.q*b.c*(1-save);spoilN+=b.q;return false;}return true;});
+  ['st','wh'].forEach(k=>{
+   p[k].forEach(b=>b.age++);
+   p[k]=p[k].filter(b=>{if(b.age>=L){spoil+=b.q*b.c*(1-save);spoilN+=b.q;return false;}return true;});
+  });
  });
  lp().forEach(x=>{const p=G.p[x.id];p.ema=p.ema*.7+p.want*.3;});
  const wages=STF.reduce((s,a)=>s+wage(a)*G.staff[a.k],0),rent=$$((1800+900*G.lv.size+2500*G.lv.size*G.lv.size)*CITY[G.city].rm);
- const elec=$$((350+400*G.lv.size+120*G.dp.length+200*(G.lv.kafe+G.lv.onl+G.lv.kargo+G.lv.fatura))*(1-.2*G.lv.solar)),ad=G.ad?$$(AD[G.ad-1][1]):0;
+ const elec=$$((350+400*G.lv.size+120*G.dp.length+200*(G.lv.kafe+G.lv.onl+G.lv.kargo+G.lv.fatura)+150*G.lv.depo+700*G.lv.fab)*(1-.2*G.lv.solar)),ad=G.ad?$$(AD[G.ad-1][1]):0;
  const intr=Math.round(G.debt*.0035);
  G.cash-=wages+rent+elec+intr;
  const main=st.rev-st.cogs-spoil-wages-rent-elec-ad-intr;
@@ -211,8 +236,8 @@ function closeDay(){
  G.profit+=net;
  const avg=st.sn?st.sat/st.sn:60,own=st.units?st.own/st.units:0;
  G.rep=clamp(G.rep*.85+avg*.15,0,100);
- G.brand=clamp(G.brand+own*14-1,5,100);
- G.hist.push({d:G.day,net,m:main});if(G.hist.length>14)G.hist.shift();
+ G.brand=clamp(G.brand+own*14-1+.8*G.lv.fab,5,100);
+ G.hist.push({d:G.day,net,m:main,rev:st.rev});if(G.hist.length>30)G.hist.shift();
  G.rpt={day:G.day,rev:st.rev,cogs:st.cogs,spoil,spoilN,wages,rent,elec,ad,intr,net,bn,n:st.n,miss:st.miss,aban:st.aban,away:st.away,empty:st.empty,sat:avg,svc:st.svc,imp:st.imp,on:st.on,own,ach:[],
   top:lp().slice().sort((a,b)=>G.p[b.id].rev-G.p[a.id].rev).slice(0,3).filter(x=>G.p[x.id].rev>0).map(x=>x.pn+' ('+x.n+')')};
  ACH.forEach(a=>{if(!G.ach[a[0]]&&a[4](G.rpt,G)){G.ach[a[0]]=1;G.cash+=a[3];G.rpt.ach.push(a[1]+' +'+fmt(a[3]));}});
@@ -230,7 +255,7 @@ function openDay(){
  for(let i=0;i<G.lv.self;i++)lanes.push({r:.8,c:null,l:0,k:'s'});
  const imp=[...new Set(lp().filter(x=>G.place[x.b]===2).map(x=>x.b))].map(b=>lp().find(x=>x.b===b));
  S={m:0,cust:[],q:[],lanes,imp,fx:[],closing:false,st:{n:0,rev:0,cogs:0,miss:0,aban:0,away:0,empty:0,sat:0,sn:0,units:0,own:0,svc:0,imp:0,on:0}};
- PR.forEach(x=>{const p=G.p[x.id];p.sold=0;p.rev=0;p.want=0;});
+ PR.forEach(x=>{const p=G.p[x.id];p.sold=0;p.rev=0;p.want=0;if(G.lv.depo)pull(x);});
  hooks.run();
 }
 function nextDay(){
@@ -242,11 +267,14 @@ function nextDay(){
   if(G.track)p.price=Math.round(p.price*1.002*100)/100;
  });
  if(G.day%40===0&&G.comp<4){G.comp++;news.push('Karşı sokakta yeni bir market açıldı');}
+ if(G.war>0){if(--G.war===0)news.push('Rakibin fiyat savaşı bitti');}
+ else if(G.comp&&R()<.04+.01*G.comp){G.war=3+Math.floor(R()*4);news.push('Rakip fiyat savaşı başlattı: fiyatlar %8 düştü');}
  const sp=specialAt(G.day);
  if(sp&&sp!==specialAt(G.day-1))news.push(sp[2]+' başladı');
  else if(G.day%120===1)news.push('Yeni yıl: Kış mevsimi başladı');
  else if(G.day%30===1)news.push('Mevsim: '+SEASON[season()]);
  G.ev=G.day%15===0?PAYDAY:R()<.28?EV[Math.floor(R()*EV.length)]:null;
+ buyAd();
  if(G.auto)autoFill();
  if(news.length)hooks.toast(news.join(' · '));
  saveGame();
