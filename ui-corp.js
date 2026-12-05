@@ -64,6 +64,7 @@ ACT.onl=()=>ask('Online mağaza','Kurulum bedeli '+TL(ONL_COST*S.infl),'Kur',()=
 /* ---------- Ayarlar / Ülkeler ---------- */
 ACT.settings=()=>{
   openModal(`<h2>Ayarlar</h2>
+  <div class="sub" style="margin-bottom:4px">Görünüm</div><div class="amts" style="margin-bottom:8px">${Object.keys(THEMES).map(k=>`<button class="chip${getTheme()==k?' on':''}" data-a="theme" data-t="${k}" style="padding:7px 12px">${THEMES[k].n}</button>`).join('')}</div>
   <div class="qrow"><span>Ses efektleri</span><button class="chip${S.sound?' on':''}" data-a="snd">${S.sound?'Açık':'Kapalı'}</button></div>
   <div class="qrow"><span>Oyun otomatik kaydedilir (her gün)</span><button class="btn alt sm" data-a="savenow">Şimdi kaydet</button></div>
   <div class="qrow"><span>Kayıt dışa aktar</span><button class="btn alt sm" data-a="export">Dışa aktar</button></div>

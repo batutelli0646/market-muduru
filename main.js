@@ -26,7 +26,7 @@ function showIntro(){
       <div style="margin-top:12px"><button class="btn" style="width:100%;padding:12px" data-a="start">Oyuna başla</button></div></div>`;
     }else info='<div class="card"><div class="sub">Haritadan bir ilçeye dokunun.</div></div>';
   }
-  $('#view').innerHTML=`<div class="intro"><h1>🏪 Market Müdürü <small style="font-size:11px;color:var(--mut)">v9</small></h1><div class="sub" style="margin-bottom:12px">Tek bir mahalle marketinden Türkiye çapında bir zincire. 81 il, 973 ilçe, gerçek 2027 takvimi.</div>
+  $('#view').innerHTML=`<div class="intro"><h1>🏪 Market Müdürü <small style="font-size:11px;color:var(--mut)">v10</small></h1><div class="sub" style="margin-bottom:12px">Tek bir mahalle marketinden Türkiye çapında bir zincire. 81 il, 973 ilçe, gerçek 2027 takvimi.</div>
   <div class="card"><label class="f"><span>Şirket adı</span><input type="text" id="inn" maxlength="28" value="${esc(IN.name)}"></label>
   <label class="f"><span>Genel müdür</span><input type="text" id="ino" maxlength="24" placeholder="Adınız" value="${esc(IN.owner)}"></label></div>
   ${map}${info}</div>`;

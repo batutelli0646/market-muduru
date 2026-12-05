@@ -155,3 +155,22 @@ h2{display:flex;align-items:center;gap:8px}h2:after{content:"";flex:1;height:1px
 .btn{box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .mapbox text.dn{fill:#fff;font-weight:600;paint-order:stroke;stroke:#0a0c10;stroke-width:2.2px;stroke-linejoin:round;pointer-events:none;text-anchor:middle}
 .intro .mapbox svg{max-height:70vh}
+/* ---- Tema: Defter Kağıdı ---- */
+[data-theme=defter]{--bg:#f4ecd8;--bg2:#efe5cc;--card:#fbf6e8;--card2:#efe5cc;--ln:#d8c9a6;--gold:#8c2f1b;--gold2:#c0623f;--ink:#2a2118;--mut:#7a6a55;--ok:#3d6b3d;--bad:#b3261e;--warn:#a8741a;--blue:#4a5d7a;--r:6px}
+[data-theme=defter] body,[data-theme=defter] button,[data-theme=defter] input,[data-theme=defter] select{font-family:"Source Serif 4",Georgia,"Times New Roman",serif}
+[data-theme=defter] .card{background:var(--card);box-shadow:0 1px 0 rgba(120,90,40,.12)}
+[data-theme=defter] .kpi{background:var(--card);border-left-color:var(--gold)}
+[data-theme=defter] .tile{background:color-mix(in srgb,var(--tc) 14%,#fbf6e8);border-color:color-mix(in srgb,var(--tc) 40%,transparent)}
+[data-theme=defter] .snav button.on{background:#e8dcba}
+[data-theme=defter] .hero{background:linear-gradient(135deg,#f1e2bd,#fbf6e8);border-color:var(--gold2)}
+[data-theme=defter] .btn,[data-theme=defter] .chip.on,[data-theme=defter] .sp button.on,[data-theme=defter] .tabs button.on{color:#fff}
+[data-theme=defter] .btn.alt{color:var(--ink)}
+[data-theme=defter] .btn.bad{background:#f0d3cc;color:#7a1d14}
+[data-theme=defter] .warnbox{background:#f5e6bf;border-color:#d9bd73}
+[data-theme=defter] .okbox{background:#dfead4;border-color:#aac592}
+[data-theme=defter] #toast{background:#fbf6e8;color:var(--ink)}
+[data-theme=defter] #modal{background:rgba(60,40,10,.45)}
+[data-theme=defter] .nb.on{background:#e8dcba}
+[data-theme=defter] h2,[data-theme=defter] .brand b{font-style:italic}
+[data-theme=defter] .bar{background:#e6dcc0}
+[data-theme=defter] .gauge .gv{fill:var(--ink)}

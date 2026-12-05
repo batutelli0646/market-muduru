@@ -1,6 +1,6 @@
 'use strict';
 /* Arayüz kiti: ikon kutucukları, alt gezinme, kartlar, halka/ibre/mum/şelale grafikleri */
-const COL={gold:'#e2b24c',blue:'#5a9be0',green:'#4fc08a',red:'#ea6a5e',purple:'#a07be0',teal:'#3fbfc4',orange:'#ee8f45',pink:'#e06fa6',gray:'#8f93a0'};
+const COL={trk:'#222733',ln:'#2c3240',gold:'#e2b24c',blue:'#5a9be0',green:'#4fc08a',red:'#ea6a5e',purple:'#a07be0',teal:'#3fbfc4',orange:'#ee8f45',pink:'#e06fa6',gray:'#8f93a0'};
 const tile=(ic,c)=>`<span class="tile" style="--tc:${COL[c]||c||COL.gold}">${ic}</span>`;
 const stat=(ic,c,l,v,sub,cls)=>`<div class="stat">${tile(ic,c)}<div><small>${l}</small><b${cls?' class="'+cls+'"':''}>${v}</b>${sub?`<em>${sub}</em>`:''}</div></div>`;
 const head=(ic,c,t,sub,right)=>`<div class="hd">${tile(ic,c)}<div class="ht"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</div>${right||''}</div>`;
@@ -17,7 +17,7 @@ const amtChips=(act,key,vals,extra)=>`<div class="amts">${vals.map(v=>`<button c
 function donut(parts,o){
   o=o||{};const r=44,C=2*Math.PI*r,tot=parts.reduce((a,p)=>a+Math.max(0,p[1]),0)||1;let off=0,g='';
   for(const p of parts){const v=Math.max(0,p[1]);if(!v)continue;const l=v/tot*C;g+=`<circle cx="60" cy="60" r="${r}" fill="none" stroke="${p[2]}" stroke-width="16" stroke-dasharray="${l.toFixed(2)} ${(C-l).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 60 60)"/>`;off+=l}
-  return `<div class="donut"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="#222733" stroke-width="16"/>${g}<text x="60" y="58" text-anchor="middle" class="dv">${o.c||''}</text><text x="60" y="72" text-anchor="middle" class="ds">${o.s||''}</text></svg>
+  return `<div class="donut"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="${COL.trk}" stroke-width="16"/>${g}<text x="60" y="58" text-anchor="middle" class="dv">${o.c||''}</text><text x="60" y="72" text-anchor="middle" class="ds">${o.s||''}</text></svg>
   <div class="dl">${parts.map(p=>`<div><i style="background:${p[2]}"></i><span>${p[0]}</span><b>${o.f?o.f(p[1]):TLK(p[1])}</b></div>`).join('')}</div></div>`;
 }
 /* Küçük çizgi */
@@ -68,3 +68,16 @@ function pager(key,total,per){
 }
 ACT.pg=el=>{S.sel['pg_'+el.dataset.k]=(S.sel['pg_'+el.dataset.k]||0)+ +el.dataset.d;render()};
 const ymStr=r=>MONN[r.m].slice(0,3)+' '+String(r.y).slice(2);
+
+/* ---- Temalar ---- */
+const THEMES={altin:{n:'Altın Gece',d:'Koyu zemin, altın vurgu',col:{trk:'#222733',ln:'#2c3240',gold:'#e2b24c',blue:'#5a9be0',green:'#4fc08a',red:'#ea6a5e',purple:'#a07be0',teal:'#3fbfc4',orange:'#ee8f45',pink:'#e06fa6',gray:'#8f93a0'},meta:'#0e1014'},
+ defter:{n:'Defter Kağıdı',d:'Krem zemin, serif yazı, muhasebe defteri',col:{trk:'#e6dcc0',ln:'#d8c9a6',gold:'#8c2f1b',blue:'#4a5d7a',green:'#3d6b3d',red:'#b3261e',purple:'#6b4a7a',teal:'#2f6b6b',orange:'#b5651d',pink:'#a8456b',gray:'#7a6a55'},meta:'#f4ecd8'}};
+function getTheme(){try{return localStorage.getItem('mm-theme')||'altin'}catch(e){return 'altin'}}
+function applyTheme(t){
+  if(!THEMES[t])t='altin';
+  document.documentElement.dataset.theme=t;Object.assign(COL,THEMES[t].col);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=THEMES[t].meta;
+  try{localStorage.setItem('mm-theme',t)}catch(e){}
+}
+ACT.theme=el=>{applyTheme(el.dataset.t);if(S&&!S.intro)render();ACT.settings()};
+applyTheme(getTheme());

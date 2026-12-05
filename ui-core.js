@@ -80,9 +80,9 @@ function lineChart(vals,o){
   const mn=Math.min(0,...vals),mx=Math.max(...vals,1),rg=mx-mn||1;
   const X=i=>p+(vals.length>1?i/(vals.length-1):.5)*(w-p-6),Y=v=>h-16-(v-mn)/rg*(h-26);
   const pts=vals.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
-  const col=o.c||'#e2b24c';
+  const col=o.c||COL.gold;
   let g=`<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.t||'Grafik')}">`;
-  g+=`<line x1="${p}" y1="${Y(0)}" x2="${w-6}" y2="${Y(0)}" stroke="#2c3240"/>`;
+  g+=`<line x1="${p}" y1="${Y(0)}" x2="${w-6}" y2="${Y(0)}" stroke="${COL.ln}"/>`;
   g+=`<text x="2" y="${Y(mx)+3}">${o.fmt?o.fmt(mx):TLK(mx)}</text>`;
   if(mn<0)g+=`<text x="2" y="${Y(mn)+3}">${o.fmt?o.fmt(mn):TLK(mn)}</text>`;
   g+=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
@@ -95,7 +95,7 @@ function barChart(vals,o){
   const mx=Math.max(...vals,1),bw=(w-p-6)/vals.length;
   let g=`<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.t||'Grafik')}">`;
   g+=`<text x="2" y="12">${o.fmt?o.fmt(mx):TLK(mx)}</text>`;
-  vals.forEach((v,i)=>{const bh=v/mx*(h-30);const c=o.cols?o.cols[i]:(o.c||'#e2b24c');g+=`<rect x="${p+i*bw+1}" y="${h-16-bh}" width="${Math.max(1,bw-2)}" height="${Math.max(0,bh)}" rx="2" fill="${c}"/>`});
+  vals.forEach((v,i)=>{const bh=v/mx*(h-30);const c=o.cols?o.cols[i]:(o.c||COL.gold);g+=`<rect x="${p+i*bw+1}" y="${h-16-bh}" width="${Math.max(1,bw-2)}" height="${Math.max(0,bh)}" rx="2" fill="${c}"/>`});
   if(o.labels){const n=o.labels.length,st=Math.max(1,Math.ceil(n/8));o.labels.forEach((l,i)=>{if(i%st==0)g+=`<text x="${p+i*bw+bw/2}" y="${h-3}" text-anchor="middle">${l}</text>`})}
   return g+'</svg>';
 }
