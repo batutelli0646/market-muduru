@@ -73,6 +73,9 @@ const UP=[
  {k:'toptan',g:1,n:'Toptan sözleşmesi',d:'Alış fiyatları %5/seviye düşer.',c:[10000,25000,60000]},
  {k:'egit',g:1,n:'Personel eğitimi',d:'Kasiyerler %15/seviye hızlanır.',c:[8000,16000,32000]},
  {k:'onl',g:1,n:'Online sipariş',d:'Uygulamadan sipariş gelir, teslimat ücreti ₺25. Kurye gerekir.',c:[15000,35000,80000]},
+ {k:'dzemin',g:3,n:'Parke zemin',d:'Zemin yenilenir: memnuniyet +2/seviye.',c:[8000,20000]},
+ {k:'dtab',g:3,n:'Işıklı tabela',d:'Sokaktan görünür: müşteri %4/seviye artar.',c:[6000,18000]},
+ {k:'dbitki',g:3,n:'Bitki ve aydınlatma',d:'Müşteri kuyrukta %8/seviye daha sabırlı, memnuniyet +1/seviye.',c:[5000,14000]},
  {k:'kafe',g:2,n:'Kafe köşesi',d:'Müşterilerin bir kısmı kahve alır. Barista gerekir.',c:[9000,22000,50000],pc:.1,rv:42,mg:.65,tr:0},
  {k:'kargo',g:2,n:'Kargo noktası',d:'Müşteri +1,5 kişi/saat ve paket komisyonu.',c:[12000,30000],pc:.05,rv:30,mg:1,tr:1.5},
  {k:'fatura',g:2,n:'Fatura ve ATM',d:'Müşteri +1 kişi/saat ve işlem komisyonu.',c:[8000,20000],pc:.06,rv:12,mg:1,tr:1}];
@@ -106,6 +109,7 @@ const ACH=[
  ['fab','Fabrikatör','Kendi marka fabrikasını kur',15000,(r,g)=>g.lv.fab>0],
  ['d16','Her şey var','Tüm 16 reyonu aç',40000,(r,g)=>g.dp.length>=DEPTS.length],
  ['war','Fiyat savaşı gazisi','Rakibin fiyat savaşı sürerken kârla kapat',6000,(r,g)=>g.war>0&&r.net>0],
+ ['q5','Görev avcısı','5 görevi tamamla',5000,(r,g)=>g.qdone>=5],
  ['mor','Mutlu ekip','Personel morali 90’ın üstüne çıksın',4000,(r,g)=>g.mor>=90]];
 // mağaza krokisi (tuval birimi)
 const W=360,H=250,ENT={x:350,y:150},SW=76,SHH=24,SH=DEPTS.map((d,i)=>[10+(i%4)*86,22+Math.floor(i/4)*38]);

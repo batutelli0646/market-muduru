@@ -23,3 +23,8 @@ Tarayıcıda oynanan, tek dosyalık süpermarket yönetim simülasyonu. `index.h
 - Depo (toplu alım, saatlik sevkiyat) ve kendi marka fabrikası
 - Grafikler (günlük net kâr, ürün satışları), 3 yeni reyon (Kozmetik, Kırtasiye, Oyuncak)
 - Otomatik reklam: tek menüden seç, her sabah kendiliğinden verilir
+
+## Güncelleme 4
+- Görevler (ödüllü, süreli), gün içi olaylar ve kararlar, mağaza dekoru
+- Ürün detayı (satış grafiği, talep tahmini), katlanabilir kartlar, sadeleşen rapor ve ayarlar
+- Dosyalar: index.html, style.css, data.js, game.js, extra.js, ui.js

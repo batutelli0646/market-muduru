@@ -43,32 +43,42 @@ function go(t){
 }
 function render(){hud();({store:rStore,stock:rStock,staff:rStaff,up:rUp,rep:rRep})[view]();}
 
+// katlanabilir kart: durum FO içinde, varsayılanı FD içinde tutulur
+const FO={},FD={},isO=id=>FO[id]===undefined?!!FD[id]:FO[id];
+const fold=(id,t,s,body,def)=>{FD[id]=!!def;const o=isO(id);return `<div class="card fold"><button class="fh" data-a="fold" data-id="${id}" aria-expanded="${o}"><b>${t}</b><span class="st">${s||''}</span><i>${o?'▴':'▾'}</i></button>${o?`<div class="fb">${body}</div>`:''}</div>`;};
 function rStore(){
  const sp=specialAt(G.day);
- let h=G.ev?`<div class="ev"><b>${G.ev.n}</b>${G.ev.d}</div>`:'';
+ let h='';
+ if(S&&S.pend&&G.phase==='open'){
+  const e=S.pend;
+  h+=`<div class="card qd"><h3>${e.n}</h3><p class="mut">${e.d}</p><div class="dec">${e.o.map((o,i)=>`<button class="btn" data-a="pick" data-i="${i}" ${o.c&&G.cash<o.c()?'disabled':''}>${o.t()}</button>`).join('')}</div></div>`;
+ }
+ if(G.ev)h+=`<div class="ev"><b>${G.ev.n}</b>${G.ev.d}</div>`;
  if(sp)h+=`<div class="ev"><b>${sp[2]}</b>Müşteri ×${sp[3]}, belirli ürünlere talep artar.</div>`;
+ if(G.quest&&!G.over)h+=`<div class="card qd"><h3>Görev</h3><p>${qText(G.quest)}</p><p class="mut">Son gün ${G.quest.d} (${Math.max(0,G.quest.d-G.day+1)} gün kaldı) · ödül ${fmt(G.quest.rw)}</p></div>`;
  if(G.over)h+=`<div class="card"><h3>İflas</h3><p class="mut">Kasa eksiye düştü, tedarikçiler kapıyı kapattı. Yeni bir oyunla tekrar dene.</p><button class="btn pri" data-a="newg">Yeni oyun</button></div>`;
  else if(G.phase==='prep'){
   const empty=lp().filter(x=>stock(x)<5).length,lanes=G.staff.kas+G.lv.self;
   let up='';for(let d=1;d<=3&&!up;d++){const s=specialAt(G.day+d);if(s&&s!==sp)up=`${s[2]} ${d} gün sonra başlıyor`;}
-  h+=`<div class="card"><h3>Açılış kontrolü</h3><ul class="chk">
-  <li class="${empty?'w':'g'}">${empty?empty+' ürün/markada stok 5’in altında':'Raflar dolu'}</li>
-  <li class="${lanes?'g':'w'}">${lanes?lanes+' kasa açık':'Kasa yok, Ekip sekmesinden kasiyer al'}</li>
-  <li class="${pIdx()>1.15?'w':'g'}">Fiyat endeksi ${Math.round(pIdx()*100)} (100 = piyasa fiyatı)</li>
-  ${G.mor<45?'<li class="w">Ekibin morali düşük</li>':''}${G.debt?`<li class="w">Banka borcu ${fmt(G.debt)}</li>`:''}
-  ${G.comp?`<li class="w">${G.comp} rakip market var, müşteri %${G.comp*7} azaldı${G.war?`. FİYAT SAVAŞI: ${G.war} gün daha, rakip fiyat endeksi ${Math.round(rivalIdx()*100)}`:''}</li>`:''}
-  ${G.lv.onl&&!G.staff.kur?'<li class="w">Online sipariş açık ama kurye yok</li>':''}${up?`<li>${up}</li>`:''}</ul>
+  const w=[];
+  if(empty)w.push(empty+' ürün/markada stok 5’in altında');
+  if(!lanes)w.push('Kasa yok, Ekip sekmesinden kasiyer al');
+  if(pIdx()>1.15)w.push('Fiyat endeksi '+Math.round(pIdx()*100)+' (100 = piyasa fiyatı), fazla yüksek');
+  if(G.mor<45)w.push('Ekibin morali düşük');
+  if(G.debt)w.push('Banka borcu '+fmt(G.debt));
+  if(G.comp)w.push(G.comp+' rakip market var, müşteri %'+G.comp*7+' azaldı'+(G.war?`. FİYAT SAVAŞI: ${G.war} gün daha, rakip fiyat endeksi ${Math.round(rivalIdx()*100)}`:''));
+  if(G.lv.onl&&!G.staff.kur)w.push('Online sipariş açık ama kurye yok');
+  h+=`<div class="card"><h3>Açılış kontrolü</h3><ul class="chk">${w.length?w.map(t=>`<li class="w">${t}</li>`).join(''):'<li class="g">Her şey hazır</li>'}${up?`<li>${up}</li>`:''}</ul>
   <button class="btn pri" data-a="open">Mağazayı aç · 08:00</button>
   <div class="row"><select id="adsel" aria-label="Otomatik reklam"><option value="0">Reklam yok</option>${AD.map((a,i)=>`<option value="${i+1}" ${G.aad===i+1?'selected':''}>${a[0]} · ${fmt($$(a[1]))} · müşteri ×${a[2]}</option>`).join('')}</select></div>
-  <p class="mut">${G.aad?(G.ad?`Bugünkü reklam verildi: ${AD[G.ad-1][0]}. Her sabah otomatik verilir.`:'Kasa yeterli değilse reklam verilmez (reklam ücretinin 3 katı kasada olmalı).'):'Reklam seçersen her sabah kendiliğinden verilir.'}</p></div></div>`;
+  <p class="mut">${G.aad?(G.ad?`Bugünkü reklam verildi: ${AD[G.ad-1][0]}. Her sabah otomatik verilir.`:'Kasa yeterli değilse reklam verilmez (reklam ücretinin 3 katı kasada olmalı).'):'Reklam seçersen her sabah kendiliğinden verilir.'}</p></div>`;
  }else if(G.phase==='open'){
   h+=`<div class="card"><div class="stats"><div><small>Müşteri</small><b id="s-n">0</b></div><div><small>Kuyruk</small><b id="s-q">0</b></div><div><small>Ciro</small><b id="s-r">₺0</b></div><div><small>Kaçan</small><b id="s-m">0</b></div></div>
   <div class="row"><button class="btn sm" data-a="pause">${paused?'Devam':'Duraklat'}</button>
   ${[1,2,4].map(v=>`<button class="btn sm ${spd===v?'on':''}" data-a="spd" data-v="${v}">${v}×</button>`).join('')}
   <button class="btn sm" data-a="skip">Günü atla</button></div>
-  <p class="mut">Kaçan: rafta bulunamayan ürün ve sabrı tükenip çıkan müşteri sayısı.</p></div>`;
+  <p class="mut">Kaçan: rafta bulunamayan ürün ve sabrı tükenip çıkan müşteri sayısı. Gün içi olaylarda karar sana kalır, günü atlarsan en güvenli seçenek otomatik seçilir.</p></div>`;
  }else h+=`<div class="card"><h3>Gün bitti</h3><button class="btn pri" data-a="tab" data-t="rep">Gün raporunu gör</button></div>`;
- h+=`<div class="row"><label class="sw"><input type="checkbox" id="snd" ${G.snd?'checked':''}>Ses</label><label class="sw"><input type="checkbox" id="mus" ${G.mus?'checked':''}>Müzik</label></div>`;
  $('#storeCtl').innerHTML=h;
  if(G.phase==='open')liveUI();
 }
@@ -82,28 +92,33 @@ function liveUI(){
 function rStock(){
  const prep=G.phase==='prep',ds=DEPTS.filter(d=>G.dp.includes(d.id));
  if(!ds.some(d=>d.id===fd))fd=ds[0].id;
- let h=`<div class="card"><div class="row" style="justify-content:space-between"><label class="sw"><input type="checkbox" id="auto" ${G.auto?'checked':''}>Her sabah otomatik sipariş</label>
- <button class="btn sm" data-a="fill" ${prep?'':'disabled'}>Tümünü doldur</button></div>
- <p class="mut">${prep?'Hedef: markanın günlük talebinin yaklaşık 1,3 katı. Sipariş anında rafa gelir.':'Tedarikçi mağaza açıkken sipariş almaz. Fiyatları istediğin an değiştirebilirsin.'}</p>
- ${G.lv.depo?`<div class="row"><button class="btn sm" data-a="whall" ${prep?'':'disabled'}>Depoyu doldur</button><button class="btn sm" data-a="whall" data-d="${fd}" ${prep?'':'disabled'}>Bu reyon için</button><span class="st">Depo: ${PR.reduce((s,x)=>s+(G.p[x.id].on?whStock(x):0),0)} adet, her saat raflara taşınır</span></div>`:''}
+ const set=`${G.lv.depo?`<div class="row"><button class="btn sm" data-a="whall" ${prep?'':'disabled'}>Depoyu doldur</button><button class="btn sm" data-a="whall" data-d="${fd}" ${prep?'':'disabled'}>Bu reyon için</button><span class="st">Depo: ${PR.reduce((s,x)=>s+(G.p[x.id].on?whStock(x):0),0)} adet, her saat raflara taşınır</span></div>`:''}
  <div class="gh" style="margin:0">Tedarikçi</div>
  <div class="chips">${SUP.map((s,i)=>`<button class="chip ${G.sup===i?'on':''}" data-a="sup" data-i="${i}" style="--dc:var(--tag)" ${prep?'':'disabled'}>${s.n}</button>`).join('')}</div>
  <p class="mut">${SUP[G.sup].d}</p>
- <div class="row"><button class="btn sm" data-a="barg" ${prep&&G.barg===1?'':'disabled'}>Pazarlık yap</button><span class="st">${G.barg<1?'Bugün %'+Math.round((1-G.barg)*100)+' indirim aldın':G.barg>1?'Bugün fiyatlar %'+Math.round((G.barg-1)*100)+' yükseldi':'Günde bir kez dene, sonuç şansa bağlı'}</span></div></div>
- <div class="card"><div class="gh" style="margin:0">Fiyatlar ve raf</div>
+ <div class="row"><button class="btn sm" data-a="barg" ${prep&&G.barg===1?'':'disabled'}>Pazarlık yap</button><span class="st">${G.barg<1?'Bugün %'+Math.round((1-G.barg)*100)+' indirim aldın':G.barg>1?'Bugün fiyatlar %'+Math.round((G.barg-1)*100)+' yükseldi':'Günde bir kez dene, sonuç şansa bağlı'}</span></div>
+ <div class="gh" style="margin:0">Toplu fiyat</div>
  <div class="row"><button class="btn sm" data-a="bulk" data-f=".95">Hepsi −%5</button><button class="btn sm" data-a="bulk" data-f="1.05">Hepsi +%5</button><button class="btn sm" data-a="snap">Piyasaya eşitle</button></div>
  <label class="sw"><input type="checkbox" id="track" ${G.track?'checked':''}>Fiyatlar enflasyonu kendiliğinden takip etsin</label>
- <p class="mut">Kampanya müşteri çeker ama marjı düşürür. Fırsat ürünü tek üründe çok müşteri getirir. Göz hizası satışı artırır, kasa önü ek alışveriş getirir. Yer kullanımı: göz hizası ${nPlace(1)}/${eyeLim()}, kasa önü ${nPlace(2)}/${ckLim()}.</p></div>
- <div class="chips">${ds.map(d=>`<button class="chip ${d.id===fd?'on':''}" data-a="fd" data-id="${d.id}" style="--dc:${d.c}">${d.n}</button>`).join('')}</div>
+ <p class="mut">Kampanya müşteri çeker ama marjı düşürür. Fırsat ürünü tek üründe çok müşteri getirir. Göz hizası satışı artırır, kasa önü ek alışveriş getirir. Yer kullanımı: göz hizası ${nPlace(1)}/${eyeLim()}, kasa önü ${nPlace(2)}/${ckLim()}.</p>`;
+ let h=`<div class="card"><div class="row" style="justify-content:space-between"><label class="sw"><input type="checkbox" id="auto" ${G.auto?'checked':''}>Her sabah otomatik sipariş</label>
+ <button class="btn sm" data-a="fill" ${prep?'':'disabled'}>Tümünü doldur</button></div>
+ <p class="mut">${prep?'Hedef: markanın günlük talebinin yaklaşık 1,3 katı. Sipariş anında rafa gelir.':'Tedarikçi mağaza açıkken sipariş almaz. Fiyatları istediğin an değiştirebilirsin.'}</p></div>`
+ +fold('stset','Ayarlar',SUP[G.sup].n+(G.lv.depo?' · depo':''),set)
+ +`<div class="chips">${ds.map(d=>`<button class="chip ${d.id===fd?'on':''}" data-a="fd" data-id="${d.id}" style="--dc:${d.c}">${d.n}</button>`).join('')}</div>
  <button class="btn sm" data-a="fill" data-d="${fd}" ${prep?'':'disabled'}>Bu reyonu doldur</button>`;
  [...new Set(PR.filter(x=>x.d===fd).map(x=>x.b))].forEach(b=>{
-  const sk=PR.filter(x=>x.b===b&&avail(x)),m=sm(b);
-  h+=`<div class="pc"><div class="ph"><b>${sk[0].pn}</b><span class="st">${m>1.4?'sezonda':m<.5?'sezon dışı':''}</span></div>
-  <div class="row"><button class="btn sm ${G.promo[b]?'on':''}" data-a="promo" data-b="${b}">Kampanya: ${promoOf(b)[0]}</button><button class="btn sm ${G.place[b]?'on':''}" data-a="place" data-b="${b}">${PLACE[G.place[b]||0]}</button></div>`;
+  const sk=PR.filter(x=>x.b===b&&avail(x)),m=sm(b),tot=sk.reduce((s,x)=>s+stock(x),0);
+  const ph=G.ph[b]||[],mxp=Math.max(1,...ph),fc=sk.reduce((s,x)=>s+(G.p[x.id].on?G.p[x.id].ema:0),0),rv=sk.reduce((s,x)=>s+G.p[x.id].rev,0);
+  const mgs=sk.filter(x=>G.p[x.id].on).map(x=>(eff(x)-cost(x))/eff(x)),mg0=mgs.length?mgs.reduce((s,a)=>s+a,0)/mgs.length:0;
+  let body=`<div class="row"><button class="btn sm ${G.promo[b]?'on':''}" data-a="promo" data-b="${b}">Kampanya: ${promoOf(b)[0]}</button><button class="btn sm ${G.place[b]?'on':''}" data-a="place" data-b="${b}">${PLACE[G.place[b]||0]}</button></div>
+  <div class="gh" style="margin:0">Detay</div>
+  ${ph.length>1?`<svg viewBox="0 0 360 46" width="100%" role="img" aria-label="Son ${ph.length} günde satılan adet">${ph.map((v,i)=>{const t=Math.max(1,v/mxp*36),bw=340/14;return `<rect x="${10+i*bw+1}" y="${42-t}" width="${bw-2}" height="${t}" rx="1.5" style="fill:var(--ok)"><title>${v} adet</title></rect>`;}).join('')}<line x1="10" x2="350" y1="42.5" y2="42.5" stroke="currentColor" opacity=".25"/></svg>`:''}
+  <p class="mut">${ph.length>1?`Son ${ph.length} gün satış (adet), en yüksek ${mxp}. `:'Henüz satış geçmişi yok. '}Talep tahmini ≈ ${Math.round(fc)} adet/gün · mevsim ×${m.toFixed(1)} · ortalama kâr %${Math.round(mg0*100)} · son gün ciro ${fmt(rv)}</p>`;
   sk.forEach(x=>{
    const p=G.p[x.id],t=stock(x),c=cost(x),mg=(eff(x)-c)/eff(x),L=life(x),old=L<999&&p.st.length&&p.st[0].age+1>=L;
-   if(!p.on){h+=`<div class="sk off"><span>${x.n}<em>${TIERS[x.t]}</em></span><button class="btn sm" data-a="on" data-id="${x.id}">Rafa koy</button></div>`;return;}
-   h+=`<div class="sk"><div class="ph"><span><b>${x.n}</b><em>${TIERS[x.t]}</em></span><span class="st ${t<5?'low':''}">${t}/${cap()}${G.lv.depo?` · depo ${whStock(x)}`:''}${old?'<i>yarın bozulur</i>':''}</span></div>
+   if(!p.on){body+=`<div class="sk off"><span>${x.n}<em>${TIERS[x.t]}</em></span><button class="btn sm" data-a="on" data-id="${x.id}">Rafa koy</button></div>`;return;}
+   body+=`<div class="sk"><div class="ph"><span><b>${x.n}</b><em>${TIERS[x.t]}</em></span><span class="st ${t<5?'low':''}">${t}/${cap()}${G.lv.depo?` · depo ${whStock(x)}`:''}${old?'<i>yarın bozulur</i>':''}</span></div>
    <div class="bar"><i style="width:${Math.min(100,t/cap()*100)}%"></i></div>
    <div class="pr"><span>Alış <b>${pf(c)}</b></span>
    <span class="stp"><button class="sb" data-a="pp" data-id="${x.id}" data-d="-1" aria-label="${x.n} fiyatını düşür">−</button><b class="price">${pf(p.price)}</b><button class="sb" data-a="pp" data-id="${x.id}" data-d="1" aria-label="${x.n} fiyatını artır">+</button></span>
@@ -111,7 +126,8 @@ function rStock(){
    <div class="row" style="justify-content:space-between"><div class="ord">${[10,25].map(q=>`<button class="btn sm" data-a="ord" data-id="${x.id}" data-q="${q}" ${prep?'':'disabled'}>+${q}</button>`).join('')}<button class="btn sm" data-a="ord" data-id="${x.id}" data-q="max" ${prep?'':'disabled'}>Doldur</button></div>
    <span class="st">Talep ≈ ${Math.round(p.ema)} <button class="btn sm" data-a="on" data-id="${x.id}">Kaldır</button></span></div></div>`;
   });
-  h+='</div>';
+  const tags=[G.promo[b]?promoOf(b)[0]:'',G.place[b]?PLACE[G.place[b]]:'',m>1.4?'sezonda':m<.5?'sezon dışı':''].filter(Boolean).join(' · ');
+  h+=fold('p_'+b,sk[0].pn,`${tot} adet${tags?' · '+tags:''}`,body);
  });
  $('#v-stock').innerHTML=h;
 }
@@ -133,28 +149,28 @@ function rStaff(){
 }
 function rUp(){
  const lock=G.phase==='open',lim=limit();
- let h=`<div class="card"><h3>Yeni reyonlar</h3>`;
+ let rows='';
  DEPTS.forEach(d=>{
   const has=G.dp.includes(d.id);
-  h+=`<div class="row" style="justify-content:space-between"><span><b style="border-left:6px solid ${d.c};padding-left:8px">${d.n}</b></span>${has?'<span class="st">Açık</span>':`<button class="btn sm" data-a="dept" data-id="${d.id}" ${lock||G.cash<$$(d.cost)?'disabled':''}>${fmt($$(d.cost))}</button>`}</div>`;
+  rows+=`<div class="row" style="justify-content:space-between"><span><b style="border-left:6px solid ${d.c};padding-left:8px">${d.n}</b></span>${has?'<span class="st">Açık</span>':`<button class="btn sm" data-a="dept" data-id="${d.id}" ${lock||G.cash<$$(d.cost)?'disabled':''}>${fmt($$(d.cost))}</button>`}</div>`;
  });
- h+=`</div>`;
- ['Mağaza','Ticaret','Hizmetler'].forEach((gn,gi)=>{
-  h+=`<div class="gh">${gn}</div>`;
-  UP.filter(u=>u.g===gi).forEach(u=>{
-   const lv=G.lv[u.k],mx=u.c.length;
-   h+=`<div class="card"><div class="ph"><h3>${u.n}</h3><span class="pips">${u.c.map((_,i)=>`<i class="${i<lv?'f':''}"></i>`).join('')}</span></div><p class="mut">${u.d}</p>
-   ${lv>=mx?'<span class="st">En üst seviye</span>':`<button class="btn" data-a="up" data-k="${u.k}" ${lock||G.cash<$$(u.c[lv])||(u.rq&&G.lv.brand<u.rq)?'disabled':''}>Yükselt · ${fmt($$(u.c[lv]))}</button>`}${u.rq&&G.lv.brand<u.rq?'<p class="mut">Önce marka ortaklıklarını 3. seviyeye çıkar.</p>':''}</div>`;
-  });
+ let h=fold('dep','Yeni reyonlar',`${G.dp.length}/${DEPTS.length} açık`,rows);
+ ['Mağaza','Ticaret','Hizmetler','Dekor'].forEach((gn,gi)=>{
+  const us=UP.filter(u=>u.g===gi);
+  const body=us.map(u=>{
+   const lv=G.lv[u.k],mx=u.c.length,rq=u.rq&&G.lv.brand<u.rq;
+   return `<div class="pc"><div class="ph"><b>${u.n}</b><span class="pips">${u.c.map((_,i)=>`<i class="${i<lv?'f':''}"></i>`).join('')}</span></div><p class="mut">${u.d}</p>
+   ${lv>=mx?'<span class="st">En üst seviye</span>':`<button class="btn" data-a="up" data-k="${u.k}" ${lock||G.cash<$$(u.c[lv])||rq?'disabled':''}>Yükselt · ${fmt($$(u.c[lv]))}</button>`}${rq?'<p class="mut">Önce marka ortaklıklarını 3. seviyeye çıkar.</p>':''}</div>`;
+  }).join('');
+  h+=fold('ug'+gi,gn,us.reduce((s,u)=>s+G.lv[u.k],0)+'/'+us.reduce((s,u)=>s+u.c.length,0)+' seviye',body,gi===0);
  });
- h+=`<div class="gh">Finans</div><div class="card"><div class="ph"><h3>Banka kredisi</h3><span class="st">Borç ${fmt(G.debt)} / limit ${fmt(lim)}</span></div>
- <p class="mut">Günlük faiz %0,35 ve her akşam kasadan düşer. Limit unvanınla büyür. Kâr etmeyen bir mağazada borç hızla büyür.</p>
+ h+=fold('fin','Banka kredisi',`Borç ${fmt(G.debt)}`,`<p class="mut">Borç ${fmt(G.debt)} / limit ${fmt(lim)}. Günlük faiz %0,35 ve her akşam kasadan düşer. Limit unvanınla büyür. Kâr etmeyen bir mağazada borç hızla büyür.</p>
  <div class="row">${LOANS.map((a,i)=>`<button class="btn sm" data-a="loan" data-i="${i}" ${lock||G.debt+$$(a)>lim?'disabled':''}>+${fmt($$(a))}</button>`).join('')}</div>
- <div class="row"><button class="btn sm" data-a="repay" data-v=".25" ${G.debt&&G.cash>0?'':'disabled'}>Borcun %25’ini öde</button><button class="btn sm" data-a="repay" data-v="1" ${G.debt&&G.cash>0?'':'disabled'}>Tümünü öde</button></div></div>`;
+ <div class="row"><button class="btn sm" data-a="repay" data-v=".25" ${G.debt&&G.cash>0?'':'disabled'}>Borcun %25’ini öde</button><button class="btn sm" data-a="repay" data-v="1" ${G.debt&&G.cash>0?'':'disabled'}>Tümünü öde</button></div>`);
  const rc=$$(100000*(1+G.comp)),bc=$$(BRC[G.br]||0);
- h+=`<div class="gh">Rakip</div><div class="card"><div class="ph"><h3>Rakip marketler</h3><span class="st">${G.comp} rakip</span></div><p class="mut">Rakipler 40 günde bir yeni market açar ve ara sıra fiyat savaşı başlatır: fiyat endeksin rakibin üstündeyse müşteri kaybedersin. Bir rakibi satın alıp kapatabilirsin.</p>${G.comp?`<button class="btn" data-a="rival" ${lock||G.cash<rc?'disabled':''}>Bir rakibi satın al · ${fmt(rc)}</button>`:'<span class="st">Şu an rakip yok</span>'}</div>`;
- h+=`<div class="gh">Zincir</div><div class="card"><div class="ph"><h3>Şube zinciri</h3><span class="st">${G.br}/${BRC.length} şube</span></div><p class="mut">Her şube, ana mağazanın son 7 günlük kârının bir kısmını getirir. Ana mağazan ne kadar güçlüyse şubeler o kadar kazanır. Büyük süpermarket seviyesi gerekir.</p>
- ${G.br>=BRC.length?'<span class="st">Tüm şubeler açık</span>':`<button class="btn" data-a="sube" ${lock||G.cash<bc||G.lv.size<2?'disabled':''}>Şube aç · ${fmt(bc)}</button>`}</div>`;
+ h+=fold('rak','Rakip marketler',`${G.comp} rakip${G.war?' · fiyat savaşı':''}`,`<p class="mut">Rakipler 40 günde bir yeni market açar ve ara sıra fiyat savaşı başlatır: fiyat endeksin rakibin üstündeyse müşteri kaybedersin. Bir rakibi satın alıp kapatabilirsin.</p>${G.comp?`<button class="btn" data-a="rival" ${lock||G.cash<rc?'disabled':''}>Bir rakibi satın al · ${fmt(rc)}</button>`:'<span class="st">Şu an rakip yok</span>'}`);
+ h+=fold('zin','Şube zinciri',`${G.br}/${BRC.length} şube`,`<p class="mut">Her şube, ana mağazanın son 7 günlük kârının bir kısmını getirir. Ana mağazan ne kadar güçlüyse şubeler o kadar kazanır. Büyük süpermarket seviyesi gerekir.</p>
+ ${G.br>=BRC.length?'<span class="st">Tüm şubeler açık</span>':`<button class="btn" data-a="sube" ${lock||G.cash<bc||G.lv.size<2?'disabled':''}>Şube aç · ${fmt(bc)}</button>`}`);
  $('#v-up').innerHTML=h;
 }
 // grafikler: günlük net kâr (son 30 gün) ve ürün satışları (son açık gün)
@@ -177,22 +193,24 @@ function rRep(){
  if(r){
   const row=(a,b,c)=>`<tr><td>${a}</td><td class="${c||''}">${b}</td></tr>`,mx=Math.max(1,...G.hist.map(a=>Math.abs(a.net)));
   h+=`<div class="card"><h3>Gün ${r.day} raporu</h3><div class="big ${r.net>=0?'ok':'bad'}">${fmt(r.net)}</div><p class="mut">Net kâr</p>
-  <table>${row('Ciro',fmt(r.rev))}${r.svc?row('Hizmet geliri (ciroya dahil)',fmt(r.svc)):''}${r.imp?row('Kasa önü satışı (ciroya dahil)',fmt(r.imp)):''}${r.on?row('Online sipariş',r.on+' adet'):''}${row('Satılan ürünün maliyeti','−'+fmt(r.cogs))}${row('Bozulan ürün ('+r.spoilN+' adet)','−'+fmt(r.spoil),r.spoil>0?'bad':'')}${row('Maaşlar','−'+fmt(r.wages))}${row('Kira','−'+fmt(r.rent))}${row('Elektrik ve işletme','−'+fmt(r.elec))}${r.ad?row('Reklam','−'+fmt(r.ad)):''}${r.intr?row('Kredi faizi','−'+fmt(r.intr)):''}${G.br?row('Şube geliri',fmt(r.bn)):''}</table></div>
-  <div class="card"><h3>Müşteriler</h3><table>${row('Alışveriş yapan',r.n)}${row('Rafta bulamadığı ürün',r.miss,r.miss>10?'bad':'')}${row('Kuyrukta bekleyip çıkan',r.aban,r.aban>0?'bad':'')}${row('Mağaza doluyken geri dönen',r.away)}${row('Memnuniyet','%'+Math.round(r.sat))}${row('Ekip morali','%'+Math.round(G.mor))}${row('Kendi marka payı','%'+Math.round(r.own*100))}${row('En çok satanlar',r.top.join(', ')||'—')}</table></div>`;
-  if(r.ach.length)h+=`<div class="ev"><b>Başarım</b>${r.ach.join(', ')}</div>`;
+  <table>${row('Ciro',fmt(r.rev))}${row('Toplam gider','−'+fmt(r.cogs+r.spoil+r.wages+r.rent+r.elec+r.ad+r.intr))}${row('Alışveriş yapan',r.n)}</table></div>`;
+  h+=fold('rdet','Detay','gelir, gider, müşteriler',`<table>${row('Ciro',fmt(r.rev))}${r.svc?row('Hizmet geliri (ciroya dahil)',fmt(r.svc)):''}${r.imp?row('Kasa önü satışı (ciroya dahil)',fmt(r.imp)):''}${r.on?row('Online sipariş',r.on+' adet'):''}${row('Satılan ürünün maliyeti','−'+fmt(r.cogs))}${row('Bozulan ürün ('+r.spoilN+' adet)','−'+fmt(r.spoil),r.spoil>0?'bad':'')}${row('Maaşlar','−'+fmt(r.wages))}${row('Kira','−'+fmt(r.rent))}${row('Elektrik ve işletme','−'+fmt(r.elec))}${r.ad?row('Reklam','−'+fmt(r.ad)):''}${r.intr?row('Kredi faizi','−'+fmt(r.intr)):''}${G.br?row('Şube geliri',fmt(r.bn)):''}</table><h3>Müşteriler</h3><table>${row('Alışveriş yapan',r.n)}${row('Rafta bulamadığı ürün',r.miss,r.miss>10?'bad':'')}${row('Kuyrukta bekleyip çıkan',r.aban,r.aban>0?'bad':'')}${row('Mağaza doluyken geri dönen',r.away)}${row('Memnuniyet','%'+Math.round(r.sat))}${row('Ekip morali','%'+Math.round(G.mor))}${row('Kendi marka payı','%'+Math.round(r.own*100))}${row('En çok satanlar',r.top.join(', ')||'—')}</table>`);
+  if(r.ach.length)h+=`<div class="ev"><b>Başarım ve görev</b>${r.ach.join(', ')}</div>`;
   h+=charts();
  }else h+=`<div class="card"><h3>Rapor</h3><p class="mut">İlk günün sonunda rapor burada görünecek.</p></div>`;
  h+=`<div class="card"><h3>${RANK[ri][1]}</h3><p class="mut">Toplam kâr ${fmt(G.profit)}${nx?'. Sonraki unvan '+nx[1]+' için '+fmt(nx[0]-G.profit)+' kaldı.':'. En üst unvandasın.'} Marka tanınırlığı %${Math.round(G.brand)}, rakip market ${G.comp}.</p></div>`;
  h+=`<div class="card"><h3>Yeni şehir</h3><p class="mut">Şu an ${CITY[G.city].n}. Toplam kâr 5 milyona ulaşınca zinciri devredip bir sonraki şehirde sıfırdan başlayabilirsin. Kalıcı kazanç: her puan müşteri sayısını %5 artırır ve başlangıç kasasına ₺3.000 ekler. Şu an kazanacağın puan: ${ptsNow()}. Mevcut puanın: ${G.pt}.</p><button class="btn" data-a="pres" ${ptsNow()<1||G.phase==='open'?'disabled':''}>Yeni şehirde başla</button></div>`;
- h+=`<div class="card"><h3>Başarımlar ${Object.keys(G.ach).length}/${ACH.length}</h3>${ACH.map(a=>`<div class="ach ${G.ach[a[0]]?'d':''}"><span><b>${a[1]}</b> ${a[2]}</span><span>${G.ach[a[0]]?'Tamam':fmt(a[3])}</span></div>`).join('')}</div>`;
+ h+=fold('ach','Başarımlar',Object.keys(G.ach).length+'/'+ACH.length,ACH.map(a=>`<div class="ach ${G.ach[a[0]]?'d':''}"><span><b>${a[1]}</b> ${a[2]}</span><span>${G.ach[a[0]]?'Tamam':fmt(a[3])}</span></div>`).join(''));
  if(G.phase==='report'&&!G.over)h+=`<button class="btn pri" data-a="next">Gün ${G.day+1} için hazırlan</button>`;
- h+=`<button class="btn" data-a="newg">Yeni oyun</button>`;
+ h+=fold('rset','Ayarlar','ses, müzik, yeni oyun',`<div class="row"><label class="sw"><input type="checkbox" id="snd" ${G.snd?'checked':''}>Ses</label><label class="sw"><input type="checkbox" id="mus" ${G.mus?'checked':''}>Müzik</label></div><button class="btn" data-a="newg">Yeni oyun</button>`);
  $('#v-rep').innerHTML=h;
 }
 
 /* --- eylemler --- */
 const ACT={
  tab(d){go(d.t);},
+ fold(d){FO[d.id]=!isO(d.id);render();},
+ pick(d){pickEv(+d.i);paused=false;render();run();},
  open(){openDay();go('store');},
  pres(){const n=ptsNow();if(n<1||G.phase==='open')return;G=newGame({pt:G.pt+n,city:(G.city+1)%CITY.length,runs:G.runs+1});S=null;saveGame();hooks.toast('Yeni şehir: '+CITY[G.city].n);go('store');},
  fill(d){lateHit=0;autoFill(d.d);render();},
@@ -227,7 +245,7 @@ const ACT={
  sube(){const c=$$(BRC[G.br]||0);if(G.br>=BRC.length||G.cash<c||G.lv.size<2||G.phase==='open')return;G.cash-=c;G.br++;hooks.toast('Yeni şube açıldı');render();},
  pause(){paused=!paused;if(!paused)run();render();},
  spd(d){spd=+d.v;render();},
- skip(){while(G.phase==='open')tick();},
+ skip(){if(S){S.auto=true;S.pend=null;}while(G.phase==='open')tick();},
  next(){nextDay();go('store');},
  newg(d,el){if(!el.dataset.c){el.dataset.c=1;el.textContent='Emin misin? Tekrar dokun';return;}G=newGame();S=null;saveGame();go('store');}
 };
@@ -245,6 +263,7 @@ function run(){
  tmr=setTimeout(()=>{tick();if(G.phase==='open'){liveUI();run();}},110/spd);
 }
 hooks.run=()=>{paused=false;run();};
+hooks.pend=e=>{paused=true;clearTimeout(tmr);hooks.toast('Karar bekliyor: '+e.n);hooks.sfx('ding');if(view==='store')render();};
 hooks.done=()=>{clearTimeout(tmr);saveGame();if(view==='store'||view==='rep')go('rep');else render();};
 
 /* --- tuval --- */
@@ -259,7 +278,9 @@ function draw(dt){
  const k=cv.width/W;
  cx.setTransform(k,0,0,k,0,0);cx.clearRect(0,0,W,H);
  cx.fillStyle=col('--fl');cx.fillRect(0,0,W,H);
+ if(G.lv.dzemin){cx.fillStyle=G.lv.dzemin>1?'rgba(160,105,50,.16)':'rgba(160,105,50,.09)';for(let y=20;y<H;y+=12)cx.fillRect(0,y,W-6,6);}
  cx.fillStyle=col('--ln');cx.fillRect(W-6,ENT.y-14,6,28);
+ for(let i=0;i<G.lv.dbitki*2;i++){const px=[345,345,345,345][i],py=[40,96,196,236][i];cx.fillStyle='#8A5A2B';cx.fillRect(px-3,py+2,6,5);cx.fillStyle='#3E9B4F';cx.beginPath();cx.arc(px,py,5,0,7);cx.fill();}
  cx.font='700 9px Figtree,system-ui,sans-serif';cx.textAlign='center';
  const act=lp();
  DEPTS.forEach((d,i)=>{
@@ -277,7 +298,7 @@ function draw(dt){
  });
  // boş köşe: fırsat ürünü, özel gün ya da mevsim tabelası
  const deal=dealBase(),sp=specialAt(G.day),sign=deal?'FIRSAT: '+BP.find(b=>b[0]===deal)[1]:sp?sp[2].toLocaleUpperCase('tr-TR'):SEASON[season()].toLocaleUpperCase('tr-TR');
- cx.fillStyle=col('--tag');cx.fillRect(10,3,340,15);cx.fillStyle='#1B1600';cx.fillText(sign,180,14);
+ cx.fillStyle=col('--tag');cx.fillRect(10,3,340,15);if(G.lv.dtab){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.strokeRect(10,3,340,15);}cx.fillStyle='#1B1600';cx.fillText(sign,180,14);
  // hizmet köşeleri (açık olanlar)
  let ix=214;
  [['kafe','Kafe','#7B4B2A'],['kargo','Kargo','#B58A1B'],['fatura','ATM','#2E6F9E'],['onl','Kurye','#3E8E5A']].forEach(a=>{

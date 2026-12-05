@@ -92,3 +92,8 @@ nav button.on{color:var(--ink);border-top-color:var(--tag)}
 
 .chip:disabled{opacity:.45;cursor:not-allowed}
 select{font:inherit;color:var(--ink);background:var(--sf);border:1px solid var(--ln);border-radius:6px;padding:7px 8px;min-height:36px;flex:1;min-width:0}
+
+.fold{padding:0;gap:0}.fh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:12px;font:inherit;color:inherit;text-align:left;min-height:44px}
+.fh b{font:900 15px var(--disp);letter-spacing:.06em;text-transform:uppercase}.fh .st{margin-left:auto}.fh i{font-style:normal;color:var(--mut)}
+.fb{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+.qd{border-left:6px solid var(--tag)}.dec{display:flex;flex-direction:column;gap:8px}.dec .btn{text-align:left;width:100%}
