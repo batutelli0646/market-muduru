@@ -31,19 +31,20 @@ function rHome(){
   const al=alerts();
   const nb=S.branches.filter(b=>b.build<=0);
   const estPf=S.branches.reduce((x,b)=>x+(b.pf30.length?b.pf30[b.pf30.length-1]:0),0);
+  const cashH=S.dayHist.slice(-60).map(x=>x.cash);
+  const parts=rep?[['Mal',rep.cogs+rep.waste,COL.orange],['Personel',rep.wages,COL.blue],['Kira',rep.rent,COL.purple],['Pazarlama',rep.mkt,COL.pink],['Diğer',rep.com+rep.util+rep.interest+rep.other,COL.gray]]:null;
   return `<h2>${esc(S.name)}</h2>
-  ${hol||ram?`<div class="okbox">📅 ${hol?'<b>'+hol[0]+'</b>':''}${hol&&ram?' · ':''}${ram?'Ramazan ayı: iftar saatlerinde yoğunluk':''}</div>`:''}
+  ${hol||ram?`<div class="okbox">${hol?'<b>'+hol[0]+'</b>':''}${hol&&ram?' · ':''}${ram?'Ramazan ayı: iftar saatlerinde yoğunluk':''}</div>`:''}
+  <div class="hero"><div class="row sb"><div><small class="sub">Kasa</small><b class="big"${S.cash<0?' style="color:var(--bad)"':''}>${TL(S.cash)}</b></div><div style="text-align:right"><small class="sub">Net varlık</small><div style="font-weight:700">${TLK(netWorth())}</div></div></div>${spark(cashH,COL.gold,46)}<div class="sub">Son 60 gün nakit seyri</div></div>
   <div class="grid g2" style="margin-bottom:10px">
-   ${kpi('Kasa',TLK(S.cash),S.cash<0?'dn':'')}${kpi('Net varlık',TLK(netWorth()))}
-   ${kpi('Bugün net satış',TLK(d.net))}${kpi('Bugün müşteri',fmt(d.cust))}
-   ${kpi('Bu ay net satış',TLK(m.net))}${kpi('Şube sayısı',nb.length+(S.branches.length>nb.length?' (+'+(S.branches.length-nb.length)+' inşaat)':''))}
-   ${kpi('Ort. memnuniyet',nb.length?Math.round(avgSat()):'–')}
+   ${stat('🧾','green','Bugün net satış',TLK(d.net))}${stat('🛒','blue','Bugün müşteri',fmt(d.cust))}
+   ${stat('📅','gold','Bu ay net satış',TLK(m.net))}${stat('🏪','purple','Şube',nb.length+(S.branches.length>nb.length?' (+'+(S.branches.length-nb.length)+')':''))}
   </div>
   <div class="cols"><div>
-   <div class="card"><h3>Uyarılar ve görevler</h3>${al.length?al.slice(0,9).map(x=>`<div class="qrow"><span class="${x[0]=='b'?'chip warn':'chip'}">${x[0]=='b'?'!':'i'}</span><span style="flex:1;margin-left:8px">${esc(x[1])}</span></div>`).join(''):'<div class="sub">Her şey yolunda.</div>'}</div>
-   <div class="card"><h3>Son 30 gün net satış</h3>${barChart(ds.map(x=>x.net),{labels:ds.map(x=>dateInfo(x.t).d),t:'Günlük net satış'})}</div>
+   <div class="card">${head(al.length?'⚠️':'✅',al.length?'orange':'green','Uyarılar ve görevler',al.length?al.length+' madde':'Her şey yolunda')}${al.slice(0,8).map(x=>`<div class="qrow"><span class="dotc ${x[0]=='b'?'w':'i'}"></span><span style="flex:1;margin-left:8px">${esc(x[1])}</span></div>`).join('')}</div>
+   <div class="card">${head('📈','gold','Son 30 gün net satış','Çubuğa dokunarak günlük değeri görün')}${barChart(ds.map(x=>x.net),{labels:ds.map(x=>dateInfo(x.t).d),t:'Günlük net satış'})}</div>
   </div><div>
-   <div class="card"><h3>Son ay</h3>${rep?lst([['Dönem',MONN[rep.m]+' '+rep.y],['Net satış',TLK(rep.net)],['Brüt kâr',TLK(rep.net-rep.cogs-rep.waste)],['Net kâr',`<b style="color:${rep.profit>=0?'var(--ok)':'var(--bad)'}">${TLK(rep.profit)}</b>`],['Müşteri',fmt(rep.cust)]]):'<div class="sub">İlk aylık rapor ay sonunda hazırlanır.</div>'}</div>
-   <div class="card"><h3>Haberler</h3><div class="news">${S.news.slice(0,10).map(n=>{const di=dateInfo(n.t);return `<div><span class="d">${di.d} ${MONN[di.m].slice(0,3)}</span><span class="${n.k}">${esc(n.m)}</span></div>`}).join('')||'<div class="sub">Henüz haber yok.</div>'}</div></div>
+   <div class="card">${head('🗓️','blue',rep?'Son ay · '+MONN[rep.m]+' '+rep.y:'Son ay','Memnuniyet '+(nb.length?Math.round(avgSat()):'–'))}${rep?lst([['Net satış',TLK(rep.net)],['Brüt kâr',TLK(rep.net-rep.cogs-rep.waste)],['Net kâr',`<b style="color:${rep.profit>=0?'var(--ok)':'var(--bad)'}">${TLK(rep.profit)}</b>`],['Müşteri',fmt(rep.cust)]])+donut(parts,{c:TLK(rep.cogs+rep.waste+rep.wages+rep.rent+rep.mkt+rep.com+rep.util+rep.interest+rep.other),s:'gider'}):'<div class="sub">İlk aylık rapor ay sonunda oluşur.</div>'}</div>
+   <div class="card">${head('📰','teal','Haberler')}<div class="news">${S.news.slice(0,8).map(n=>{const di=dateInfo(n.t);return `<div><span class="d">${di.d} ${MONN[di.m].slice(0,3)}</span><span class="${n.k}">${esc(n.m)}</span></div>`}).join('')||'<div class="sub">Henüz haber yok.</div>'}</div></div>
   </div></div>`;
 }

@@ -22,9 +22,9 @@ function xEnsure(){
   if(S.x)return S.x;
   const ci={};CATS.forEach(c=>ci[c]=1);
   S.x={fl:{van:0,kam:0,tir:0},dp:0,cold:0,ci,cih:[],con:[],org:'yerel',dc:{},
-   so:{fol:0,post:false,ag:0,days:0},cs:640,late:0,sal:false,mgr:{},ipo:null,fr:0,frInc:0,
-   mkt:{p:{},h:{},hold:{},cost:{}},spent:{inv:0},frt:0};
-  xMarketInit();return S.x;
+   so:{fol:0,post:false,ag:0,days:0},cs:640,late:0,sal:false,mgr:{},ipo:null,
+   frt:0};
+  return S.x;
 }
 const pctS=(v)=>(v>=0?'+':'')+(v*100).toFixed(1).replace('.',',')+'%';
 /* ---------- Maliyet etkenleri ---------- */
@@ -50,7 +50,6 @@ function xSatBonus(b){
 function xDemand(b){
   const x=xEnsure();let m=1+Math.min(.06,x.so.fol/5e6);
   if(x.dc[xRegion(b)])m*=1+.01*x.dc[xRegion(b)];
-  if(x.fr)m*=1+Math.min(.03,x.fr*.0015);
   return m;
 }
 function xOutage(){const x=xEnsure();const op=S.branches.filter(q=>q.build<=0).length||1;return Math.max(.01,.08-.06*Math.min(1,fleetCover()/op)-x.dp*.012)}
@@ -91,7 +90,6 @@ function xDay(){
   for(const c of S.mkt){const M=MKT.find(m=>m.id==c.id);if(M&&M.fol)so.fol+=M.fol/M.days}
   // otomatik yönetici
   if(S.env.di.d==1)for(const D of DEPT){const m=x.mgr[D.id];if(m&&m.auto&&S.dept[D.id]<5&&level()>=S.dept[D.id]+2&&S.cash>deptCost(D.id)*3)deptUp(D.id)}
-  xMarketDay();
   // şube başına aylık toplayıcı
   for(const b of S.branches){if(b.build>0)continue;const m=b.ms||(b.ms={rev:0,net:0,cust:0,cogs:0,waste:0,com:0,d:0});m.rev+=b.day.gross;m.net+=b.day.net;m.cust+=b.day.cust;m.cogs+=b.day.cogs;m.waste+=b.day.waste;m.com+=b.day.com;m.d++}
 }
@@ -105,7 +103,6 @@ function xMonth(m,di){
   let mg=0;for(const k in x.mgr)if(x.mgr[k].on)mg+=70000*S.infl;
   S.cash-=frt+up+mg;m.other+=frt+up+mg;m.frt=frt+up;x.frt=frt+up;
   if(x.sal){const cb=m.wages*.005;S.cash+=cb;m.other-=cb}
-  if(x.fr){const inc=x.fr*Math.round(95000*S.infl*(.9+R()*.2));S.cash+=inc;m.other-=inc;x.frInc=inc;m.inc=inc}
   if(x.so.ag){const a=AGENCY[x.so.ag].m*S.infl;S.cash-=a;m.mkt+=a}
   for(const b of S.branches)b.ms={rev:0,net:0,cust:0,cogs:0,waste:0,com:0,d:0};
   xCredit();xIpoMonth(m);
@@ -150,5 +147,3 @@ function doIpo(p){
   addNews('Halka arz tamamlandı: %'+Math.round(p*100)+' pay satıldı, '+TL(raise)+' kaynak sağlandı.','g');return null;
 }
 function xIpoMonth(m){const x=S.x;if(!x.ipo)return;const pr=Math.max(0,(S.lastReport?S.lastReport.profit:0));const d=pr*.25*x.ipo.p;if(d>0){S.cash-=d;m.other+=d}x.ipo.val=ipoValue()}
-function frCost(){return Math.round(1400000*S.infl/10000)*10000}
-function sellFranchise(){const x=xEnsure();if(level()<5)return 'Franchise Seviye 5 gerektirir.';if(x.fr>=25)return 'En fazla 25 bayi.';S.cash+=frCost();S.mon.other-=frCost();x.fr++;S.pts+=8;return null}

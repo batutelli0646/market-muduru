@@ -7,7 +7,7 @@ function seedRng(n){_rs=n|0||1}
 function gauss(){return (R()+R()+R()+R()-2)*1.2}
 function srnd(x){const f=Math.floor(x);return f+(R()<x-f?1:0)}
 const NR=ROLES.length;
-function newBranchStaff(){return {kasa:0,reyon:0,sarkuteri:0,depo:0,temiz:0,kurye:0}}
+function newBranchStaff(){return {kasa:0,reyon:0,sarkuteri:0,depo:0,temiz:0}}
 function newStats(){return {cust:0,gross:0,net:0,cogs:0,com:0,units:0,lostC:0,lostU:0,onl:0,waste:0,kdv:0}}
 /* ---------- Yeni oyun ---------- */
 function newGame(o){
@@ -16,7 +16,7 @@ function newGame(o){
    infl:1,wageIdx:1,rentIdx:1,aw:3,pts:0,bid:1,branches:[],recv:[],pay:[],loans:[],kmhBase:600000,neg:0,
    mkt:[],inv:{},dept:{satin:0,ik:0,pazarlama:0,finans:0,operasyon:0},mgrDays:0,
    cur:null,mon:mReset(),reports:[],day:newStats(),dayHist:[],kdvIn:0,kdvOut:0,kdvCarry:0,kdvDue:0,taxDue:0,monthInfl:.02,taxCarry:0,lossCarry:0,
-   news:[],rivals:makeRivals(),weather:{c:'Güneşli',t:8},env:null,insp:{},list:{},speed:0,sound:true,
+   news:[],weather:{c:'Güneşli',t:8},env:null,insp:{},list:{},speed:0,sound:true,
    home:{pi:o.pi,di:o.di},mk:{lvl:0,seen:{}},ach:{},over:false,milestone:0,evts:[],events:[],lastReport:null,tutor:1,online:{on:false,orders:0,rev:0},
    cnt:{first:{}},country:'tr',sel:{tab:'ana'},fil:{q:'',type:'',prov:'',sort:'ciro'},opt:{auto:true}};
   S.env=dayEnv();xEnsure();
@@ -58,14 +58,13 @@ function itemCost(b,i){
   const m=MENU[i],sup=SUP.find(s=>s.id==b.sup)||SUP[0];
   let c=m[3]/(1+m[5])*m[4]*CRK*S.infl*sup.cost*(1-S.dept.satin*.007);
   c*=costF(b,i);
-  if(S.inv.ozel&&m[2]=='Temel gıda')c*=.985;
   return c;
 }
 function mkBranch(o){
   const dp=dprof(o.pi,o.di),T=BT[o.type];
   const b={id:S.bid++,name:o.name||(dp.prov+' '+dp.name+' '+T.n.split(' ')[0]),pi:o.pi,di:o.di,type:o.type,lvl:0,m2:T.m2,
    rent:o.rent,locT:o.locT||0,lq:o.lq||'',open:true,build:o.build||3,since:S.t,staff:newBranchStaff(),wl:1,morale:65,mgr:null,
-   sup:'yerel',cover:3,pos:0,plat:{},ad:{left:0,pw:0},sat:62,qc:0,hist:[],hr:new Array(24).fill(0),day:newStats(),
+   sup:'yerel',cover:3,pos:0,ad:{left:0,pw:0},sat:62,qc:0,hist:[],hr:new Array(24).fill(0),day:newStats(),
    st:[],ac:[],pm:[],avg:[],lost:[],sold:[],inb:[],ever:0,prof:[],ret:0,fit:o.fit,paid:o.paid||0,rev30:[],pf30:[]};
   b.dp=dp;b.base=baseCust(b);
   const need={kasa:reqKasa(b),reyon:reqReyon(b),sarkuteri:reqSark(b),depo:reqDepo(b),temiz:reqTemiz(b)};
@@ -86,7 +85,7 @@ function rentOf(type,dp,lq){return Math.round(dp.rentm2*BT[type].m2*BT[type].ren
 function staffTotal(b){let n=0;for(const k in b.staff)n+=b.staff[k];return n}
 function wageOf(role,b){const r=ROLES.find(x=>x.id==role);return Math.round(WAGE0*S.wageIdx*r.w*WLV[b.wl][1]/100)*100}
 function payrollOf(b){let t=0;for(const k in b.staff)t+=b.staff[k]*wageOf(k,b);if(b.mgr)t+=b.mgr.sal*S.wageIdx;return t}
-function utilOf(b){return Math.round(BT[b.type].m2*(S.inv.ges?.65:1)*200*S.infl*(S.inv.erp?.97:1)/100)*100}
+function utilOf(b){return Math.round(BT[b.type].m2*200*S.infl/100)*100}
 /* ---------- Saatlik satış ---------- */
 function priceIndex(b){let a=0,w=0;for(let i=0;i<MENU.length;i++){const x=MENU[i][3]*MENU[i][6];a+=x*b.pm[i];w+=x}return a/w}
 function isOpenHour(b,h){const T=BT[b.type],[o,c]=T.open;return b.open&&b.build<=0&&h>=o&&h<c&&!(b.off&&b.off>0)}
@@ -119,14 +118,9 @@ function hourSim(b,env){
   b.day.lostC+=lostQ;b.qc+=dem;
   // online siparişler
   let onl=0,onlComm=0;
-  const pl=PLAT.filter(p=>b.plat[p.id]);
-  if(pl.length&&b.staff.kurye>0){
-    for(const p of pl){const o=srnd(lam*p.reach*(env.wm<1?1.3:1));onl+=o;onlComm+=p.com*(S.inv.kurye?.8:1)*o}
-    const lim=b.staff.kurye*3;if(onl>lim){onlComm*=lim/onl;onl=lim}
-  }
   const cust=served+onl;
   if(cust<=0)return;
-  const bk=T.bk*(b.sat>75?1.05:1)*(S.inv.rfid?1.03:1)*(env.ram?1.12:1);
+  const bk=T.bk*(b.sat>75?1.05:1)*(env.ram?1.12:1);
   let gross=0,net=0,cogs=0,kdv=0,units=0;
   for(let i=0;i<MENU.length;i++){
     const m=MENU[i];
@@ -226,14 +220,13 @@ function updateSat(b,env){
   tg+=(b.morale-60)*.15;
   if(b.mgr)tg+=b.mgr.skill*2;
   if(S.mkt.some(x=>x.id=='sadakat'))tg+=4;
-  if(S.inv.rfid)tg+=2;
   if(!isOpenHour(b,12)&&b.type!='gece')tg-=0;
   b.sat=clamp(b.sat+(tg-b.sat)*.22,5,100);
   // moral
-  let mt=60+WLV[b.wl][2]+(S.inv.akademi?6:0)+S.dept.ik*2+(b.mgr?b.mgr.skill:0);
+  let mt=60+WLV[b.wl][2]+0+S.dept.ik*2+(b.mgr?b.mgr.skill:0);
   const kq=reqKasa(b);if(b.staff.kasa<kq)mt-=Math.min(18,(kq-b.staff.kasa)*6);
   b.morale=clamp(b.morale+(mt-b.morale)*.1,5,100);
-  if(b.morale<35&&R()<.03*(S.inv.akademi?.5:1)){const roles=['kasa','reyon','depo','temiz'].filter(k=>b.staff[k]>1);if(roles.length){const k=roles[(R()*roles.length)|0];b.staff[k]--;addNews(b.name+': düşük moral nedeniyle bir '+ROLES.find(x=>x.id==k).n.toLowerCase()+' işten ayrıldı.','b')}}
+  if(b.morale<35&&R()<.03){const roles=['kasa','reyon','depo','temiz'].filter(k=>b.staff[k]>1);if(roles.length){const k=roles[(R()*roles.length)|0];b.staff[k]--;addNews(b.name+': düşük moral nedeniyle bir '+ROLES.find(x=>x.id==k).n.toLowerCase()+' işten ayrıldı.','b')}}
 }
 /* ---------- Ay başı ---------- */
 function monthStart(di){

@@ -1,44 +1,5 @@
 'use strict';
 /* Prestij, Yatırımlar, Sıralama, Banka, Şirket, Online, Ayarlar, Ülkeler */
-function unlocksAt(l){ // prestij seviyesi l (1 tabanlı) ile açılanlar
-  const a=[],p=l-1;
-  for(const k of BTK)if(BT[k].pr==p&&p>0)a.push('🏪 '+BT[k].n);
-  for(const t of TIERS)if(TIERLOCK[t]==p&&p>0)a.push('📍 '+t+' semtler');
-  for(const s of SUP)if(s.pr==p&&p>0)a.push('📦 '+s.n);
-  for(const x of PLAT)if(x.pr==p&&p>0)a.push('🛵 '+x.n);
-  for(const x of MKT)if(x.pr==p&&p>0)a.push('📣 '+x.n);
-  for(const x of INV)if(x.pr==p&&p>0)a.push('🏗️ '+x.n);
-  for(const x of LOANS)if(x.pr==p&&p>0)a.push('🏦 '+x.n);
-  for(const x of COUNTRIES)if(x.pr==p&&p>0)a.push(x.fl+' '+x.n);
-  if(l==2)a.push('👔 Şube müdürü');
-  if(l==4)a.push('🌐 Online mağaza');
-  if(l>=2&&l<=5)a.push('⬆ Şube yükseltme seviye '+l);
-  if(l==1)a.push('🏪 Mahalle Marketi','📍 Normal/Düşük semtler','📦 Yerel Toptancı','🛵 Hızlı Sepet','📣 Broşür','📣 Sosyal medya');
-  return a;
-}
-function rPrestige(){
-  const lv=level(),nx=nextLvl();
-  const perDay=S.branches.filter(b=>b.build<=0).reduce((a,b)=>a+.9*(b.sat/70)*(BT[b.type].m2>=1000?1.6:1),0)+S.aw/60;
-  return `<h2>Prestij</h2>
-  <div class="card hl"><div class="row sb"><h3 style="font-size:16px;margin:0">Seviye ${lv}</h3><b style="color:var(--gold)">${fmt(S.pts)} puan</b></div>
-  ${nx?bar(S.pts-PLV[lv-1],nx-PLV[lv-1])+`<div class="sub" style="margin-top:4px">Sonraki seviye için ${fmt(nx-S.pts)} puan kaldı · günlük yaklaşık +${num(perDay,1)}</div>`:'<div class="sub">En üst seviyedesiniz.</div>'}
-  <div class="sub" style="margin-top:6px">Puan kaynakları: açık şubeler ve memnuniyetleri, marka bilinirliği, yeni şube/tip açılışları, aylık satış eşikleri, kârlı aylar ve yatırımlar.</div></div>
-  ${PLV.map((p,i)=>{const l=i+1,done=lv>=l;return `<div class="card${done?'':' lock'}" ${lv==l?'style="border-color:var(--gold2)"':''}><div class="row sb"><b>${done?'✅':'🔒'} Seviye ${l}</b><span class="sub">${fmt(p)} puan</span></div><div class="row wr" style="gap:5px;margin-top:6px">${unlocksAt(l).map(u=>`<span class="chip">${u}</span>`).join('')||'<span class="sub">–</span>'}</div></div>`}).join('')}`;
-}
-ACT.inv=el=>{const I=INV.find(x=>x.id==el.dataset.v);ask(I.n,I.d+'<br>Bedel: <b>'+TL(invCost(I))+'</b>','Satın al',()=>res(buyInv(I.id),'Yatırım tamamlandı.'))};
-function rRank(){
-  const key=S.sel.rk||'rev';
-  const lbl={rev:'Aylık ciro',br:'Şube sayısı',sat:'Memnuniyet'};
-  const all=ranking(key);const me=all.findIndex(x=>x.me)+1;
-  const val=x=>key=='rev'?TLK(x.rev):key=='br'?fmt(x.br):Math.round(x.sat);
-  return `<h2>Sıralama</h2><div class="sub" style="margin:-4px 0 8px">Ülke genelindeki 15 rakip zincirle karşılaştırma. Ciro son kapanan aya göre hesaplanır.</div>
-  <div class="tabs">${Object.keys(lbl).map(k=>`<button class="${key==k?'on':''}" data-a="rk" data-k="${k}">${lbl[k]}</button>`).join('')}</div>
-  <div class="card hl"><div class="row sb"><b>Sizin sıranız</b><b style="color:var(--gold);font-size:20px">#${me} / ${all.length}</b></div></div>
-  <div class="card"><table><tr><th>#</th><th>Zincir</th><th>Şube</th><th>${lbl[key]}</th></tr>${all.map((x,i)=>`<tr ${x.me?'style="background:#2b2412;color:var(--gold)"':''}><td>${i+1}</td><td>${esc(x.n)}${x.me?' (siz)':''}</td><td>${fmt(x.br)}</td><td>${val(x)}</td></tr>`).join('')}</table></div>`;
-}
-ACT.rk=el=>{S.sel.rk=el.dataset.k;render()};
-/* ---------- Banka ---------- */
-/* ---------- Şirket ---------- */
 function rCompany(){
   const x=xEnsure(),nb=S.branches.length;
   const assets=[['Kasa',Math.max(0,S.cash),COL.gold],['POS alacağı',recvTotal(),COL.blue],['Stok',stockValue(),COL.orange],['Dükkân yatırımı',S.branches.reduce((a,b)=>a+b.fit*.7,0),COL.purple],['Portföy',xPortfolio(),COL.green]];

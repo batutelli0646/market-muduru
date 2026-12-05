@@ -77,7 +77,6 @@ function stockValue(){let t=0;for(const b of S.branches)for(let i=0;i<MENU.lengt
 function netWorth(){
   let a=S.cash+recvTotal()+stockValue();
   for(const b of S.branches)a+=b.fit*.7;
-  a+=xPortfolio();
   return a-loanDebt()-payTotal()-(S.kdvDue||0)-(S.taxDue||0);
 }
 /* ---------- Kancalar ---------- */
@@ -133,7 +132,6 @@ function monthEndHook(di){
   if(di.m==0){S.wageIdx*=1.25;S.rentIdx*=1.25;addNews('Yıllık asgari ücret ve kira artışı uygulandı (+%25).','b')}
   if(di.m==6){S.wageIdx*=1.10;addNews('Temmuz ara zammı: ücretler +%10.','b')}
   for(const b of S.branches){if(di.m==0)b.rent=Math.round(b.rent*1.25/100)*100;b.mdays=0}
-  rivalsMonth();
   milestones(rep);
 }
 function avgSat(){const a=S.branches.filter(b=>b.build<=0);return a.length?a.reduce((x,b)=>x+b.sat,0)/a.length:0}

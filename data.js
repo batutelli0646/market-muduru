@@ -126,11 +126,6 @@ const PAYMIX={nakit:.27,kart:.66,yemek:.07};
 /* ---- Prestij seviyeleri ---- */
 const PLV=[0,300,1000,2500,5000,9000,15000,24000,38000,60000];
 /* ---- Platformlar (kurgusal) ---- */
-const PLAT=[
- {id:'hizli',n:'Hızlı Sepet',com:.18,reach:.06,pr:0,d:'Dakikalar içinde teslimat; yüksek komisyon.'},
- {id:'koprusu',n:'Sipariş Köprüsü',com:.14,reach:.045,pr:1,d:'Planlı teslimat; orta komisyon.'},
- {id:'pazar',n:'Pazar Online',com:.10,reach:.03,pr:3,d:'Büyük sepetli siparişler; düşük komisyon.'}
-];
 /* ---- Pazarlama ---- */
 const MKT=[
  {id:'sosyal',g:'dig',n:'Sosyal medya reklamı',cost:180000,aw:4,days:30,pr:0,d:'Hedefli sosyal medya reklamları.',fol:15000},
@@ -149,15 +144,6 @@ const MKT=[
  {id:'inf2',g:'inf',n:'Orta ölçekli influencer',cost:400000,aw:5,days:14,pr:3,d:'Yaşam tarzı fenomeni.',fol:40000},
  {id:'inf3',g:'inf',n:'Ünlü isim anlaşması',cost:1500000,aw:14,days:14,pr:5,d:'Ulusal bilinen yüz.',fol:220000}
 ];
-/* ---- Yatırımlar ---- */
-const INV=[
- {id:'erp',n:'Kurumsal yazılım (ERP)',cost:2500000,pr:1,d:'Sipariş ve personel yönetimi daha verimli: işletme gideri −%3.'},
- {id:'ges',n:'Güneş enerjisi (GES)',cost:6000000,pr:2,d:'Elektrik giderleri −%35.'},
- {id:'ozel',n:'Özel markalı ürünler',cost:5000000,pr:3,d:'Temel gıdada kâr marjı +%1,5 puan.'},
- {id:'akademi',n:'Eğitim akademisi',cost:3500000,pr:2,d:'Personel morali ve verimlilik artar; işten ayrılma azalır.'},
- {id:'kurye',n:'Kurye filosu',cost:2800000,pr:2,d:'Online sipariş komisyonları %20 daha düşük.'},
- {id:'rfid',n:'Akıllı raf sistemi',cost:7000000,pr:4,d:'Stok tükenmesi %40 azalır; sepet büyür.'}
-];
 /* ---- Şirket departmanları ---- */
 const DEPT=[
  {id:'satin',n:'Satın alma',d:'Mal maliyetini düşürür (her seviye −%0,7).'},
@@ -168,7 +154,5 @@ const DEPT=[
 ];
 /* ---- Ülkeler ---- */
 const COUNTRIES=[{id:'tr',n:'Türkiye',fl:'🇹🇷',pr:0},{id:'az',n:'Azerbaycan',fl:'🇦🇿',pr:6},{id:'de',n:'Almanya',fl:'🇩🇪',pr:8},{id:'gb',n:'İngiltere',fl:'🇬🇧',pr:9},{id:'ae',n:'Birleşik Arap Emirlikleri',fl:'🇦🇪',pr:9}];
-/* ---- Rakip zincirler (kurgusal) ---- */
-const RIVALN=['Bereket Market','Yıldız Gıda','Kervan Süper','Anadolu Çarşı','Mavi Kasa','Pınar Hipermarket','Güneş Market','Sofra Zincir','Ada Süpermarket','Pazar Plus','Doruk Gıda','Lale Market','Kuzey Süper','Atlas Market','Hızır Gıda'];
 /* ---- Bankalar/kredi ---- */
 const LOANS=[{n:'İşletme kredisi 12 ay',mo:12,rate:.031,pr:0},{n:'İşletme kredisi 24 ay',mo:24,rate:.034,pr:1},{n:'Yatırım kredisi 36 ay',mo:36,rate:.037,pr:2},{n:'Yatırım kredisi 60 ay',mo:60,rate:.040,pr:4}];

@@ -93,11 +93,6 @@ function upgradeBranch(b){
 function adQuote(b,k){const t=[[25000,7,.06],[60000,14,.12],[140000,21,.22]][k];const f=[.8,1,1.3,1.8][b.dp.tier]*S.infl;return {cost:Math.round(t[0]*f/1000)*1000,days:t[1],pw:t[2]}}
 function buyAd(b,k){const q=adQuote(b,k);if(S.cash<q.cost)return 'Kasa yetersiz.';S.cash-=q.cost;S.mon.mkt+=q.cost;b.ad={left:q.days,pw:q.pw};return null}
 function setPos(b,k){b.pos=k}
-function togglePlat(b,id){
-  const p=PLAT.find(x=>x.id==id);if(level()<p.pr+1)return 'Seviye '+(p.pr+1)+' gerekir.';
-  if(!b.plat[id]&&b.staff.kurye<1)return 'Önce en az bir kurye işe alın.';
-  b.plat[id]=!b.plat[id];return null;
-}
 /* ---- pazarlama / yatırım / departman ---- */
 function mktCost(M){return Math.round(M.cost*S.infl/1000)*1000}
 function buyMkt(id){
@@ -105,11 +100,6 @@ function buyMkt(id){
   if(S.mkt.some(x=>x.id==id))return 'Bu kampanya zaten yürüyor.';
   const c=mktCost(M);if(S.cash<c)return 'Kasa yetersiz.';
   S.cash-=c;S.mon.mkt+=c;S.mkt.push({id,left:M.days});return null;
-}
-function invCost(I){return Math.round(I.cost*S.infl/10000)*10000}
-function buyInv(id){
-  const I=INV.find(x=>x.id==id);if(S.inv[id])return 'Zaten yapıldı.';if(level()<I.pr+1)return 'Seviye '+(I.pr+1)+' gerekir.';
-  const c=invCost(I);if(S.cash<c)return 'Kasa yetersiz: '+TL(c);S.cash-=c;S.inv[id]=S.t;S.pts+=30;addNews(I.n+' yatırımı tamamlandı.','g');return null;
 }
 function deptCost(id){const l=S.dept[id];return Math.round(1500000*Math.pow(l+1,1.4)*S.infl/10000)*10000}
 function deptUp(id){const l=S.dept[id];if(l>=5)return 'En üst seviye.';if(level()<l+2)return 'Seviye '+(l+2)+' gerekir.';const c=deptCost(id);if(S.cash<c)return 'Kasa yetersiz.';S.cash-=c;S.dept[id]++;return null}
@@ -130,27 +120,13 @@ function onlineUnlock(){return level()>=4}
 function buyOnline(){if(!onlineUnlock())return 'Seviye 4 gerekir.';if(S.online.on)return 'Zaten açık.';if(S.cash<ONL_COST*S.infl)return 'Kasa yetersiz.';S.cash-=ONL_COST*S.infl;S.online.on=true;S.pts+=120;return null}
 function onlineDay(){
   const o=S.online;if(!o.on)return;
-  const orders=Math.round(S.aw*14*(1+level()*.12)*(.8+R()*.4)*(S.inv.kurye?1.15:1));
+  const orders=Math.round(S.aw*14*(1+level()*.12)*(.8+R()*.4));
   const basket=480*S.infl;const gross=orders*basket,net=gross/1.08;
   const cogs=net*.78,com=net*.14+orders*38*S.infl;
   S.cash+=gross*.97-com;S.mon.net+=net;S.mon.rev+=gross;S.mon.cogs+=cogs;S.mon.com+=com;S.kdvOut+=gross-net;S.kdvIn+=cogs*.08;
   S.day.net+=net;S.day.cust+=orders;o.orders=orders;o.rev=net;
   S.cash-=cogs*1.08;
 }
-/* ---- Rakipler ---- */
-function makeRivals(){
-  const r=mulberry(777);
-  return RIVALN.map((n,i)=>{const br=Math.round(6+Math.pow(r(),2.2)*520);return {n,br,rev:br*(1.4e6+r()*1.8e6),sat:Math.round(52+r()*30),g:.004+r()*.012}});
-}
-function rivalsMonth(){
-  for(const v of S.rivals){const gr=1+v.g+(S.monthInfl||0.02)+gauss()*.006;v.rev*=gr;if(R()<.35)v.br+=Math.max(0,Math.round(v.br*.01*(1+R())));v.sat=clamp(v.sat+gauss()*1.2,40,92)}
-}
-function myScore(){const r=S.lastReport;return {n:S.name,br:S.branches.length,rev:r?r.net:0,sat:avgSat(),me:true}}
-function ranking(key){
-  const all=S.rivals.map(v=>({n:v.n,br:v.br,rev:v.rev,sat:v.sat})).concat([myScore()]);
-  all.sort((a,b)=>b[key]-a[key]);return all;
-}
-function myRank(key){return ranking(key||'rev').findIndex(x=>x.me)+1}
 /* ---- Prestij ---- */
 function prestigeDay(){
   let g=0;

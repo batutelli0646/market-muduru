@@ -16,30 +16,25 @@ function rCountry(){
   });
   GEO.P.forEach((p,i)=>{if(cnt[i])svg+=`<text x="${p[2]}" y="${p[3]+3}">${cnt[i]}</text>`});
   svg+='</svg>';
-  const rows=Object.keys(cnt).map(i=>[GEO.P[i][0],cnt[i]]).sort((a,b)=>b[1]-a[1]);
-  return `<h2>Türkiye Haritası</h2>
-  <div class="sub" style="margin:-4px 0 8px">Bir ile dokunun, sonra ilçeyi seçip dükkân arayın. Altın renkli iller şubelerinizin bulunduğu yerlerdir.</div>
-  <div class="mapbox">${svg}</div>
-  <div class="legend"><span><i style="background:#2a303c"></i>Şube yok</span><span><i style="background:#b98a26"></i>1 şube</span><span><i style="background:#d6a53a"></i>2–4</span><span><i style="background:#f0c866"></i>5+</span></div>
-  <div class="card"><h3>Şube dağılımı (${tot})</h3>${rows.length?rows.map(r=>`<div class="qrow"><span>${r[0]}</span><b>${r[1]}</b></div>`).join(''):'<div class="sub">Henüz şubeniz yok.</div>'}</div>
-  <div class="card"><h3>Hızlı il seçimi</h3><select data-i="provsel"><option value="">İl seçin…</option>${GEO.P.map((p,i)=>`<option value="${i}">${String(p[1]).padStart(2,'0')} ${p[0]}</option>`).join('')}</select></div>`;
+  const rows=Object.keys(cnt).map(i=>[GEO.P[i][0],cnt[i],+i]).sort((a,b)=>b[1]-a[1]);
+  return `<h2>Türkiye Haritası</h2><div class="grid g3" style="margin-bottom:10px">${stat('🏪','gold','Şube',String(tot))}${stat('📍','blue','İl',String(rows.length))}${stat('🏙️','green','İlçe',String(new Set(S.branches.map(b=>b.pi+'/'+b.di)).size))}</div>
+  <div class="card">${head('🗺️','green','İl seçin','Bir ile dokunun, sonra ilçeyi seçip dükkân arayın')}<div class="mapbox" style="margin:0">${svg}</div>
+  <div class="legend" style="margin:8px 0 0"><span><i style="background:#2a303c"></i>Şube yok</span><span><i style="background:#b98a26"></i>1 şube</span><span><i style="background:#d6a53a"></i>2–4</span><span><i style="background:#f0c866"></i>5+</span></div></div>
+  <div class="card">${head('🔎','blue','Hızlı il arama')}<input type="search" data-n="provq" placeholder="İl adı yazın…" value="${esc(S.sel.pq||'')}" aria-label="İl ara"><div class="amts" id="provres">${provChips()}</div></div>
+  <div class="card">${head('📊','gold','Şube dağılımı',tot+' şube')}${rows.length?rows.map(r=>`<div class="qrow" data-a="prov" data-p="${r[2]}" style="cursor:pointer"><span>${r[0]}</span><b>${r[1]}</b></div>`).join(''):'<div class="sub">Henüz şubeniz yok.</div>'}</div>`;
 }
+function provChips(){const q=(S.sel.pq||'').toLocaleLowerCase('tr').trim();return GEO.P.map((p,i)=>[p,i]).filter(x=>q?x[0][0].toLocaleLowerCase('tr').includes(q):[6,39,40,52,7,20].includes(x[1])).slice(0,14).map(x=>`<button class="chip" data-a="prov" data-p="${x[1]}">${String(x[0][1]).padStart(2,'0')} ${x[0][0]}</button>`).join('')||'<span class="sub">Eşleşen il yok.</span>'}
+CHG.provq=el=>{S.sel.pq=el.value;const r=$('#provres');if(r)r.innerHTML=provChips()};
 function rProvince(){
   const pi=S.sel.prov,P=GEO.P[pi],cls=PCLS[P[0]]||'D';
   const owned={};for(const b of S.branches)if(b.pi==pi)owned[b.di]=(owned[b.di]||0)+1;
   const sd=S.sel.dist;
-  let svg=`<svg viewBox="-6 -6 ${P[5]+12} ${P[6]+12}" role="img" aria-label="${P[0]} ilçeleri">`;
-  P[7].forEach((d,i)=>{
-    const dp=dprof(pi,i),lk=distLocked(dp);
-    svg+=`<path d="${d[1]}" fill="${TIERC[dp.tn]}" fill-opacity="${lk?.28:.92}" class="${sd==i?'sel':''}" ${owned[i]?'stroke="#fff" stroke-width="1.4"':''} data-a="dist" data-d="${i}"><title>${d[0]} · ${dp.tn}${lk?' · kilitli':''}</title></path>`;
-  });
-  P[7].forEach((d,i)=>{if(owned[i])svg+=`<text x="${d[2]}" y="${d[3]+4}" style="font-size:${Math.max(14,P[5]/45)}px">🏪${owned[i]>1?owned[i]:''}</text>`});
-  svg+=distLabels(P)+'</svg>';
+  const z=S.sel.zm||1,svg=provMap(pi,{zoom:z,center:S.sel.zc||(sd!=null?[P[7][sd][2],P[7][sd][3]]:null),attr:(i,d)=>{const dp=dprof(pi,i),lk=distLocked(dp);return `fill="${TIERC[dp.tn]}" fill-opacity="${lk?.28:.92}" class="${sd==i?'sel':''}" ${owned[i]?'stroke="#fff" stroke-width="1.4"':''} data-a="dist" data-d="${i}"`},extra:fs=>P[7].map((d,i)=>owned[i]?`<text x="${d[2]}" y="${d[3]-fs*.5}" style="font-size:${fs*1.5}px;text-anchor:middle;pointer-events:none">🏪${owned[i]>1?owned[i]:''}</text>`:'').join('')});
   const sort=S.sel.dsort||'ad';
   const list=P[7].map((d,i)=>({i,d,dp:dprof(pi,i)}));
   list.sort((a,b)=>sort=='trafik'?b.dp.traffic-a.dp.traffic:sort=='kira'?a.dp.rentm2-b.dp.rentm2:sort=='ogr'?b.dp.student-a.dp.student:a.d[0].localeCompare(b.d[0],'tr'));
   return `<div class="row sb"><h2>${P[0]} <span class="sub">(${String(P[1]).padStart(2,'0')}) · ${P[7].length} ilçe</span></h2><button class="btn alt sm" data-a="provback">← Türkiye</button></div>
-  <div class="mapbox">${svg}</div>
+  <div class="mapbox">${svg}</div>${zoomBar("mzoom",z)}
   <div class="legend">${TIERS.map(t=>`<span><i style="background:${TIERC[t]}"></i>${t}</span>`).join('')}<span>🏪 şubeniz</span><span>Soluk: prestij ile açılır</span></div>
   ${sd!=null?rDistCard(pi,sd):'<div class="card"><div class="sub">Haritadan ya da aşağıdaki listeden bir ilçe seçin.</div></div>'}
   <div class="tabs">${[['ad','Ad'],['trafik','Trafik'],['kira','Kira'],['ogr','Öğrenci']].map(x=>`<button class="${sort==x[0]?'on':''}" data-a="dsort" data-s="${x[0]}">${x[1]}</button>`).join('')}</div>
@@ -70,9 +65,9 @@ function rDistCard(pi,di){
   ${est}<h3 style="margin:6px 0">Kiralık dükkânlar</h3>${lst}</div>`;
 }
 function lst2(a){return lst(a)}
-ACT.prov=el=>{S.sel.prov=+el.dataset.p;S.sel.dist=null;render(true)};
+ACT.prov=el=>{S.sel.prov=+el.dataset.p;S.sel.dist=null;S.sel.zm=1;S.sel.zc=null;render(true)};
 ACT.provback=()=>{S.sel.prov=null;S.sel.dist=null;render(true)};
-ACT.dist=el=>{S.sel.dist=+el.dataset.d;render();const c=$('#view .card.hl');if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'})};
+ACT.dist=el=>{S.sel.dist=+el.dataset.d;S.sel.zc=null;render();const c=$('#view .card.hl');if(c)c.scrollIntoView({block:'nearest',behavior:'smooth'})};
 ACT.dsort=el=>{S.sel.dsort=el.dataset.s;render()};
 ACT.otype=el=>{S.sel.ot=el.dataset.t;render()};
 CHG.provsel=el=>{if(el.value!=='')ACT.prov({dataset:{p:el.value}})};
@@ -87,3 +82,6 @@ ACT.rent=el=>{
   });
 };
 function P0(pi){return GEO.P[pi][0]}
+
+ACT.mzoom=el=>{S.sel.zm=clamp((S.sel.zm||1)+ +el.dataset.d,1,4);S.sel.zc=null;render()};
+ACT.mzoompan=el=>{const P=GEO.P[S.sel.prov],z=S.sel.zm||1,c=S.sel.zc||(S.sel.dist!=null?[P[7][S.sel.dist][2],P[7][S.sel.dist][3]]:[P[5]/2,P[6]/2]);S.sel.zc=[c[0]+ +el.dataset.x*P[5]/z*.4,c[1]+ +el.dataset.y*P[6]/z*.4];render()};

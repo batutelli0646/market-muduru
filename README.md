@@ -14,4 +14,4 @@ Tek bir mahalle marketinden Türkiye çapında bir market zincirine uzanan, tara
 - Dikey/yatay ekran, kayıt (otomatik), içe/dışa aktarma
 
 ## Dosyalar
-`index.html`, `style.css`, `geo-tr.js` (sadeleştirilmiş sınırlar: OSM + geoBoundaries), `data.js`, `sim.js`, `fin.js`, `ext.js` (tedarik, depo, sözleşme, filo, sosyal medya, kredi notu), `mkts.js` (piyasalar), `biz.js`, `ui-*.js`, `main.js`, `sw.js`, `manifest.json`. Her dosya 1000 satırın altındadır.
+`index.html`, `style.css`, `geo-tr.js` (sadeleştirilmiş sınırlar: OSM + geoBoundaries), `data.js`, `sim.js`, `fin.js`, `ext.js` (tedarik, depo, sözleşme, filo, sosyal medya, kredi notu), `biz.js`, `ui-*.js`, `main.js`, `sw.js`, `manifest.json`. Her dosya 1000 satırın altındadır.

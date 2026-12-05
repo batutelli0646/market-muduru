@@ -81,3 +81,45 @@ function applyTheme(t){
 }
 ACT.theme=el=>{applyTheme(el.dataset.t);if(S&&!S.intro)render();ACT.settings()};
 applyTheme(getTheme());
+
+/* ---- Etkileşimli grafikler ---- */
+const tipBox=(t)=>`<div class="tipbox">${t||'Ayrıntı için çubuğa ya da noktaya dokunun'}</div>`;
+function chartAxis(mn,mx,w,h,pl,fmtf){let g='';for(let i=0;i<=2;i++){const v=mn+(mx-mn)*i/2,y=h-20-(h-34)*i/2;g+=`<line x1="${pl}" x2="${w-4}" y1="${y}" y2="${y}" stroke="${COL.ln}" stroke-dasharray="${i?'3 3':'0'}"/><text x="${pl-4}" y="${y+3}" text-anchor="end">${fmtf(v)}</text>`}return g}
+function barChart(vals,o){
+  o=o||{};const w=330,h=o.h||135,pl=36,f=o.fmt||TLK;
+  if(!vals.length)return '<div class="sub">Henüz veri yok.</div>';
+  const mx=Math.max(...vals,1),bw=(w-pl-4)/vals.length;
+  let g=chartAxis(0,mx,w,h,pl,f);
+  vals.forEach((v,i)=>{const bh=Math.max(0,v/mx*(h-34)),lab=o.labels?o.labels[i]:i+1;
+   g+=`<rect x="${pl+i*bw+1}" y="${h-20-bh}" width="${Math.max(1,bw-2)}" height="${bh}" rx="2" fill="${o.cols?o.cols[i]:(i==vals.length-1?COL.green:(o.c||COL.gold))}" data-a="tip" data-t="${lab}: ${f(v)}"/>`});
+  if(o.labels){const n=o.labels.length,st=Math.max(1,Math.ceil(n/7));o.labels.forEach((l,i)=>{if(i%st==0)g+=`<text x="${pl+i*bw+bw/2}" y="${h-6}" text-anchor="middle">${l}</text>`})}
+  return `<div class="cw"><svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.t||'Grafik')}">${g}</svg>${tipBox(o.labels?o.labels[vals.length-1]+': '+f(vals[vals.length-1]):'')}</div>`;
+}
+function lineChart(vals,o){
+  o=o||{};const w=330,h=o.h||135,pl=36,f=o.fmt||TLK;
+  if(!vals.length)return '<div class="sub">Henüz veri yok.</div>';
+  const mn=Math.min(0,...vals),mx=Math.max(...vals,1),rg=mx-mn||1;
+  const X=i=>pl+(vals.length>1?i/(vals.length-1):.5)*(w-pl-8),Y=v=>h-20-(v-mn)/rg*(h-34);
+  const col=o.c||COL.gold,pts=vals.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  let g=chartAxis(mn,mx,w,h,pl,f);
+  g+=`<polygon points="${X(0).toFixed(1)},${Y(Math.max(mn,0))} ${pts} ${X(vals.length-1).toFixed(1)},${Y(Math.max(mn,0))}" fill="${col}" opacity=".14"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  vals.forEach((v,i)=>{const lab=o.labels?o.labels[i]:i+1;g+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${i==vals.length-1?4:9}" fill="${i==vals.length-1?col:'transparent'}" data-a="tip" data-t="${lab}: ${f(v)}"/>`});
+  if(o.labels){const n=o.labels.length,st=Math.max(1,Math.ceil(n/7));o.labels.forEach((l,i)=>{if(i%st==0||i==n-1)g+=`<text x="${X(i)}" y="${h-6}" text-anchor="middle">${l}</text>`})}
+  return `<div class="cw"><svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.t||'Grafik')}">${g}</svg>${tipBox(o.labels?o.labels[vals.length-1]+': '+f(vals[vals.length-1]):'')}</div>`;
+}
+ACT.tip=el=>{const b=el.closest('.cw').querySelector('.tipbox');if(b)b.textContent=el.dataset.t};
+/* ---- İl haritası: yakınlaştırma ve çakışmasız ilçe adları ---- */
+function provMap(pi,o){
+  o=o||{};const P=GEO.P[pi],z=o.zoom||1,W=P[5]+12,H=P[6]+12,ctr=o.center||[P[5]/2,P[6]/2];
+  const vw=W/z,vh=H/z,vx=clamp(ctr[0]-vw/2,-6,W-6-vw),vy=clamp(ctr[1]-vh/2,-6,H-6-vh);
+  let paths='';P[7].forEach((d,i)=>{paths+=`<path d="${d[1]}" ${o.attr(i,d)}><title>${esc(d[0])}</title></path>`});
+  const fs=Math.max(8,11*vw/(o.px||360)),order=P[7].map((d,i)=>i).sort((a,b)=>dprof(pi,b).pop-dprof(pi,a).pop),placed=[];let lab='';
+  for(const i of order){const d=P[7][i],w=d[0].length*fs*.56,x=d[2],y=d[3];
+   if(x<vx||x>vx+vw||y<vy||y>vy+vh)continue;
+   const r=[x-w/2-fs*.2,y-fs*.6,x+w/2+fs*.2,y+fs*.6];
+   if(placed.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]))continue;
+   placed.push(r);lab+=`<text class="dn" x="${x}" y="${y+fs*.35}" style="font-size:${fs}px;stroke-width:${(fs*.28).toFixed(1)}px">${esc(d[0])}</text>`}
+  const extra=o.extra?o.extra(fs):'';
+  return `<svg viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" role="img" aria-label="${esc(P[0])} ilçeleri">${paths}${lab}${extra}</svg>`;
+}
+const zoomBar=(act,z)=>`<div class="zoombar"><button class="btn alt sm" data-a="${act}" data-d="-1" ${z<=1?'disabled':''}>−</button><span>×${z}</span><button class="btn alt sm" data-a="${act}" data-d="1" ${z>=4?'disabled':''}>+</button>${z>1?['◀|-1|0','▲|0|-1','▼|0|1','▶|1|0'].map(q=>{const p=q.split('|');return `<button class="btn alt sm" data-a="${act}pan" data-x="${p[1]}" data-y="${p[2]}" aria-label="Kaydır">${p[0]}</button>`}).join(''):''}</div>`;

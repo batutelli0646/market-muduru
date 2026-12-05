@@ -73,31 +73,6 @@ function sfx(k){
 }
 function onNews(t,k){if(typeof toast=='function'&&k!='i'&&$('#toast')){toast((k=='g'?'✅ ':'⚠ ')+t);sfx(k=='g'?'ok':'bad')}}
 /* ---------- Grafikler ---------- */
-function lineChart(vals,o){
-  o=o||{};const w=o.w||320,h=o.h||110,p=22;
-  if(!vals.length)return '<div class="sub">Henüz veri yok.</div>';
-  const mn=Math.min(0,...vals),mx=Math.max(...vals,1),rg=mx-mn||1;
-  const X=i=>p+(vals.length>1?i/(vals.length-1):.5)*(w-p-6),Y=v=>h-16-(v-mn)/rg*(h-26);
-  const pts=vals.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
-  const col=o.c||COL.gold;
-  let g=`<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.t||'Grafik')}">`;
-  g+=`<line x1="${p}" y1="${Y(0)}" x2="${w-6}" y2="${Y(0)}" stroke="${COL.ln}"/>`;
-  g+=`<text x="2" y="${Y(mx)+3}">${o.fmt?o.fmt(mx):TLK(mx)}</text>`;
-  if(mn<0)g+=`<text x="2" y="${Y(mn)+3}">${o.fmt?o.fmt(mn):TLK(mn)}</text>`;
-  g+=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
-  if(o.labels){const n=o.labels.length,st=Math.max(1,Math.ceil(n/6));o.labels.forEach((l,i)=>{if(i%st==0||i==n-1)g+=`<text x="${X(i)}" y="${h-3}" text-anchor="middle">${l}</text>`})}
-  return g+'</svg>';
-}
-function barChart(vals,o){
-  o=o||{};const w=o.w||320,h=o.h||110,p=22;
-  if(!vals.length)return '<div class="sub">Henüz veri yok.</div>';
-  const mx=Math.max(...vals,1),bw=(w-p-6)/vals.length;
-  let g=`<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(o.t||'Grafik')}">`;
-  g+=`<text x="2" y="12">${o.fmt?o.fmt(mx):TLK(mx)}</text>`;
-  vals.forEach((v,i)=>{const bh=v/mx*(h-30);const c=o.cols?o.cols[i]:(o.c||COL.gold);g+=`<rect x="${p+i*bw+1}" y="${h-16-bh}" width="${Math.max(1,bw-2)}" height="${Math.max(0,bh)}" rx="2" fill="${c}"/>`});
-  if(o.labels){const n=o.labels.length,st=Math.max(1,Math.ceil(n/8));o.labels.forEach((l,i)=>{if(i%st==0)g+=`<text x="${p+i*bw+bw/2}" y="${h-3}" text-anchor="middle">${l}</text>`})}
-  return g+'</svg>';
-}
 function lockBox(icon,title,msg){return `<div class="card"><div class="lockov"><div class="big">${icon}</div><h2>${title}</h2><div>${msg}</div></div></div>`}
 function stepper(act,val,extra){return `<span class="step"><button data-a="${act}" data-d="-1" ${extra||''}>−</button><b>${val}</b><button data-a="${act}" data-d="1" ${extra||''}>+</button></span>`}
 /* ---------- Olay yönetimi ---------- */
@@ -145,6 +120,8 @@ function loadGame(){
 function rebuildSave(){
   for(const b of S.branches){b.dp=dprof(b.pi,b.di);b.base=baseCust(b);b.dm=0}
   seedRng(S.seed);S.speed=0;xEnsure();
-  if(S.inv.depo&&S.x.dp<1)S.x.dp=1;if(S.inv.soguk&&!S.x.cold)S.x.cold=1;
+  if(S.inv&&S.inv.depo&&S.x.dp<1)S.x.dp=1;if(S.inv&&S.inv.soguk&&!S.x.cold)S.x.cold=1;
+  for(const b of S.branches){delete b.staff.kurye;delete b.plat}
+  delete S.rivals;delete S.x.mkt;delete S.x.fr;
 }
 function hasSave(){try{const j=localStorage.getItem(SAVEKEY);return !!j&&JSON.parse(j).v==VER}catch(e){return false}}
