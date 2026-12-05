@@ -25,10 +25,6 @@ function rPrestige(){
   <div class="sub" style="margin-top:6px">Puan kaynakları: açık şubeler ve memnuniyetleri, marka bilinirliği, yeni şube/tip açılışları, aylık satış eşikleri, kârlı aylar ve yatırımlar.</div></div>
   ${PLV.map((p,i)=>{const l=i+1,done=lv>=l;return `<div class="card${done?'':' lock'}" ${lv==l?'style="border-color:var(--gold2)"':''}><div class="row sb"><b>${done?'✅':'🔒'} Seviye ${l}</b><span class="sub">${fmt(p)} puan</span></div><div class="row wr" style="gap:5px;margin-top:6px">${unlocksAt(l).map(u=>`<span class="chip">${u}</span>`).join('')||'<span class="sub">–</span>'}</div></div>`}).join('')}`;
 }
-function rInvest(){
-  return `<h2>Yatırımlar</h2><div class="sub" style="margin:-4px 0 8px">Tüm zinciri etkileyen kalıcı yatırımlar. Bir kez satın alınır.</div>
-  ${INV.map(I=>{const lk=level()<I.pr+1,has=S.inv[I.id];return `<div class="card${lk?' lock':''}"><div class="row sb"><b>${I.n}</b>${has?chip('✔ Yapıldı','ok'):lk?chip('🔒 Seviye '+(I.pr+1),'bad'):chip(TLK(invCost(I)),'')}</div><div class="sub">${I.d}</div>${has||lk?'':`<div style="margin-top:6px"><button class="btn sm" data-a="inv" data-v="${I.id}">Satın al</button></div>`}</div>`}).join('')}`;
-}
 ACT.inv=el=>{const I=INV.find(x=>x.id==el.dataset.v);ask(I.n,I.d+'<br>Bedel: <b>'+TL(invCost(I))+'</b>','Satın al',()=>res(buyInv(I.id),'Yatırım tamamlandı.'))};
 function rRank(){
   const key=S.sel.rk||'rev';
@@ -42,58 +38,20 @@ function rRank(){
 }
 ACT.rk=el=>{S.sel.rk=el.dataset.k;render()};
 /* ---------- Banka ---------- */
-function rBank(){
-  const used=Math.max(0,-S.cash),lim=kmhLimit();
-  const rp=S.reports.slice(-12);
-  const sel=S.sel.bk||'genel';
-  const body=sel=='genel'?bankGeneral(used,lim):sel=='kredi'?bankLoans():bankReports(rp);
-  return `<h2>Banka</h2><div class="tabs">${[['genel','Hesap'],['kredi','Krediler'],['rapor','Aylık raporlar']].map(x=>`<button class="${sel==x[0]?'on':''}" data-a="bk" data-k="${x[0]}">${x[1]}</button>`).join('')}</div>${body}`;
-}
-ACT.bk=el=>{S.sel.bk=el.dataset.k;render()};
-function bankGeneral(used,lim){
-  const rv=recvTotal();
-  return `<div class="grid g2" style="margin-bottom:10px">${kpi('Kasa',TLK(S.cash),S.cash<0?'dn':'')}${kpi('Bekleyen POS alacağı',TLK(rv))}${kpi('KMH limiti',TLK(lim))}${kpi('KMH kullanımı',TLK(used),used>0?'dn':'')}</div>
-  <div class="card"><h3>Kredili mevduat (KMH)</h3><div class="sub">Kasa eksiye düşerse otomatik KMH kullanılır; aylık %${num(kmhRate()*100,2)} faiz günlük işler. Limit aşımı 10 gün sürerse iflas edersiniz.</div>${used>0?bar(used,lim,used/lim>.8?'r':'')+'':''}</div>
-  <div class="card"><h3>Bloke çöz</h3><div class="sub">Kartlı satışlar valör süresi sonunda hesaba geçer. Beklemeden çekmek isterseniz bekleme süresine göre %1,5 + gün başına %0,12 maliyet ödersiniz.</div>
-  ${S.recv.length?lst(S.recv.slice().sort((a,b)=>a[0]-b[0]).slice(0,6).map(r=>[(()=>{const d=dateInfo(r[0]);return d.d+' '+MONN[d.m]})(),TL(r[1])])):'<div class="sub">Bekleyen alacak yok.</div>'}
-  <div style="margin-top:8px"><button class="btn sm" data-a="release" ${rv<=0?'disabled':''}>Tümünü çöz (${TLK(rv)})</button></div></div>
-  <div class="card"><h3>Vergi yükümlülükleri</h3>${lst([['KDV (ayın 26\'sında)',TL(S.kdvDue||0)],['Devreden KDV',TL(S.kdvCarry||0)],['Kurumlar vergisi (%25)',TL(S.taxDue||0)],['Devreden zarar',TL(S.lossCarry||0)]])}</div>`;
-}
-ACT.release=()=>{const v=recvTotal();ask('Blokeyi çöz','Bekleyen '+TL(v)+' erken çekilecek ve komisyon kesilecek.','Çöz',()=>res(releaseBlock(),'Bloke çözüldü.'))};
-function bankLoans(){
-  return `<div class="grid g2" style="margin-bottom:10px">${kpi('Kredi limiti',TLK(loanLimit()))}${kpi('Kullanılabilir',TLK(loanAvail()))}</div>
-  ${S.loans.map((l,i)=>`<div class="card"><div class="row sb"><b>${l.n}</b><button class="btn alt sm" data-a="repay" data-l="${i}">Erken kapat</button></div>${lst([['Kalan borç',TL(l.bal)],['Aylık taksit',TL(l.pay)],['Kalan taksit',l.left+' ay'],['Aylık faiz','%'+num(l.r*100,2)]])}</div>`).join('')}
-  <div class="card"><h3>Yeni kredi</h3>${LOANS.map((L,k)=>{const lk=level()<L.pr+1;const r=L.rate*(1-S.dept.finans*.02);return `<div class="qrow"><div><b>${L.n}</b><div class="sub">Aylık faiz %${num(r*100,2)}${lk?' · 🔒 Seviye '+(L.pr+1):''}</div></div><button class="btn sm" data-a="loan" data-k="${k}" ${lk||loanAvail()<100000?'disabled':''}>Çek</button></div>`}).join('')}</div>`;
-}
-ACT.repay=el=>{const l=S.loans[+el.dataset.l];ask('Krediyi kapat','Kalan borç '+TL(l.bal)+' ve %1 erken kapama bedeli ödenecek.','Kapat',()=>res(repayLoan(+el.dataset.l),'Kredi kapandı.'))};
-ACT.loan=el=>{
-  const k=+el.dataset.k,L=LOANS[k],mx=Math.floor(loanAvail()/10000)*10000;
-  openModal(`<h2>${L.n}</h2><label class="f"><span>Tutar: <b id="lamt">${TL(Math.min(mx,1000000))}</b></span><input type="range" id="lr" min="100000" max="${Math.max(100000,mx)}" step="50000" value="${Math.min(mx,1000000)}" data-n="lr"></label><div class="sub" id="lpay"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn alt" data-a="close">Vazgeç</button><button class="btn" data-a="loanok" data-k="${k}">Çek</button></div>`);
-  CHG.lr();
-};
-CHG.lr=()=>{const r=$('#lr');if(!r)return;const v=+r.value;$('#lamt').textContent=TL(v);const k=+(document.querySelector('[data-a=loanok]').dataset.k),L=LOANS[k],rt=L.rate*(1-S.dept.finans*.02);$('#lpay').textContent='Aylık taksit ≈ '+TL(v*rt/(1-Math.pow(1+rt,-L.mo)))+' · '+L.mo+' ay'};
-ACT.loanok=el=>{const v=+$('#lr').value;closeModal();res(takeLoan(+el.dataset.k,v),'Kredi hesabınıza yattı.')};
-function bankReports(rp){
-  if(!rp.length)return '<div class="card"><div class="sub">İlk aylık rapor ayın sonunda oluşur.</div></div>';
-  const i=Math.min(S.sel.ri==null?rp.length-1:S.sel.ri,rp.length-1),r=rp[i];
-  const lab=rp.map(x=>MONN[x.m].slice(0,3));
-  return `<div class="card"><h3>Net satış</h3>${barChart(rp.map(x=>x.net),{labels:lab,t:'Aylık net satış'})}</div>
-  <div class="card"><h3>Net kâr</h3>${lineChart(rp.map(x=>x.profit),{labels:lab,t:'Aylık net kâr',c:'#4fc08a'})}</div>
-  <div class="tabs">${rp.map((x,k)=>`<button class="${k==i?'on':''}" data-a="ri" data-i="${k}">${MONN[x.m].slice(0,3)} ${String(x.y).slice(2)}</button>`).join('')}</div>
-  <div class="card"><h3>${MONN[r.m]} ${r.y} gelir tablosu</h3>${lst([['Net satış (KDV hariç)',TL(r.net)],['Satılan malın maliyeti','−'+TL(r.cogs)],['Zayiat','−'+TL(r.waste)],['<b>Brüt kâr</b>',`<b>${TL(r.net-r.cogs-r.waste)}</b>`],['POS ve platform komisyonu','−'+TL(r.com)],['Personel','−'+TL(r.wages)],['Kira','−'+TL(r.rent)],['Faturalar','−'+TL(r.util)],['Pazarlama','−'+TL(r.mkt)],['Faiz','−'+TL(r.interest)],['Diğer','−'+TL(r.other)],['Vergi öncesi kâr',TL(r.pretax)],['Kurumlar vergisi','−'+TL(r.tax)],['<b>Net kâr</b>',`<b style="color:${r.profit>=0?'var(--ok)':'var(--bad)'}">${TL(r.profit)}</b>`],['Müşteri',fmt(r.cust)],['Şube sayısı',r.br],['Ay sonu kasa',TL(r.cash)]])}</div>`;
-}
-ACT.ri=el=>{S.sel.ri=+el.dataset.i;render()};
 /* ---------- Şirket ---------- */
 function rCompany(){
-  const nb=S.branches.length;
-  const assets=[['Kasa',S.cash],['Bekleyen POS alacağı',recvTotal()],['Stok',stockValue()],['Dükkân yatırımları (net)',S.branches.reduce((a,b)=>a+b.fit*.7,0)]];
+  const x=xEnsure(),nb=S.branches.length;
+  const assets=[['Kasa',Math.max(0,S.cash),COL.gold],['POS alacağı',recvTotal(),COL.blue],['Stok',stockValue(),COL.orange],['Dükkân yatırımı',S.branches.reduce((a,b)=>a+b.fit*.7,0),COL.purple],['Portföy',xPortfolio(),COL.green]];
   const liab=[['Banka kredileri',loanDebt()],['Tedarikçi borcu',payTotal()],['Vergi borcu',(S.kdvDue||0)+(S.taxDue||0)]];
-  return `<h2>Şirket</h2>
-  <div class="card"><h3>${esc(S.name)}</h3>${lst([['Genel müdür',esc(S.owner)],['Ana merkez',GEO.P[S.home.pi][0]+' / '+GEO.P[S.home.pi][7][S.home.di][0]],['Şube sayısı',nb],['Personel',S.branches.reduce((a,b)=>a+staffTotal(b)+(b.mgr?1:0),0)],['Enflasyon (aylık, son)','%'+num((S.monthInfl||0)*100,1)],['Fiyat endeksi','×'+num(S.infl,2)],['Ücret endeksi','×'+num(S.wageIdx,2)]])}</div>
-  <div class="card"><h3>Departmanlar</h3>${DEPT.map(d=>{const l=S.dept[d.id],mx=l>=5;return `<div class="qrow"><div><b>${d.n} · Sv.${l}</b><div class="sub">${d.d}${l?' · gider '+TLK(deptRun(d.id)*l)+'/ay':''}</div></div><button class="btn sm" data-a="dept" data-d="${d.id}" ${mx?'disabled':''}>${mx?'Maks':'⬆ '+TLK(deptCost(d.id))}</button></div>`}).join('')}</div>
-  <div class="cols"><div class="card"><h3>Varlıklar</h3>${lst(assets.map(x=>[x[0],TL(x[1])]))}</div><div class="card"><h3>Borçlar</h3>${lst(liab.map(x=>[x[0],TL(x[1])]))}<div class="sub" style="margin-top:6px">Net varlık: <b style="color:var(--gold)">${TL(netWorth())}</b></div></div></div>
-  <div class="card"><h3>Bu ay (şimdiye kadar)</h3>${lst([['Net satış',TL(S.mon.net)],['Mal maliyeti',TL(S.mon.cogs)],['Komisyonlar',TL(S.mon.com)],['Pazarlama',TL(S.mon.mkt)],['Faiz',TL(S.mon.interest)]])}<div class="sub" style="margin-top:4px">Maaş, kira ve faturalar ay sonunda işlenir.</div></div>`;
+  return `<h2>Şirket</h2><div class="grid g3" style="margin-bottom:10px">${stat('🏪','gold','Şube',String(nb))}${stat('👥','blue','Personel',fmt(S.branches.reduce((a,b)=>a+staffTotal(b)+(b.mgr?1:0),0)))}${stat('💎','green','Net varlık',TLK(netWorth()))}</div>
+  <div class="card">${head('🏢','gold',esc(S.name),'Genel müdür: '+esc(S.owner)+' · Merkez: '+GEO.P[S.home.pi][0])}${lst([['Aylık enflasyon (son)','%'+num((S.monthInfl||0)*100,1)],['Fiyat endeksi','×'+num(S.infl,2)],['Ücret endeksi','×'+num(S.wageIdx,2)],['Kredi notu',x.cs+' ('+creditGrade()+')']])}</div>
+  <div class="card">${head('🗂️','blue','Departmanlar','Yükseltme ve müdür atama. Müdür otomatik modda her ay başı departmanı kendisi yükseltir (aylık '+TLK(70000*S.infl)+').')}${DEPT.map(d=>{const l=S.dept[d.id],mx=l>=5,m=x.mgr[d.id]||{};return `<div class="offer"><div><b>${d.n} · Sv.${l}</b><div class="sub">${d.d}${l?' · gider '+TLK(deptRun(d.id)*l)+'/ay':''}</div>
+   <div class="amts"><button class="chip${m.on?' on':''}" data-a="dmgr" data-d="${d.id}">${m.on?'Müdür atandı':'Müdür ata'}</button>${m.on?`<button class="chip${m.auto?' on':''}" data-a="dauto" data-d="${d.id}">Otomatik ${m.auto?'açık':'kapalı'}</button>`:''}</div></div><button class="btn sm" data-a="dept" data-d="${d.id}" ${mx?'disabled':''}>${mx?'Maks':'⬆ '+TLK(deptCost(d.id))}</button></div>`}).join('')}</div>
+  <div class="card">${head('⚖️','purple','Bilanço')}${donut(assets,{c:TLK(assets.reduce((a,q)=>a+q[1],0)),s:'varlık'})}${lst(liab.map(q=>[q[0],TL(q[1])]))}</div>
+  <div class="card">${head('🗓️','teal','Bu ay (şimdiye kadar)','Maaş, kira ve faturalar ay sonunda işlenir')}${lst([['Net satış',TL(S.mon.net)],['Mal maliyeti',TL(S.mon.cogs)],['Komisyonlar',TL(S.mon.com)],['Pazarlama',TL(S.mon.mkt)],['Faiz',TL(S.mon.interest)]])}</div>`;
 }
+ACT.dmgr=el=>res(hireMgrD(el.dataset.d));
+ACT.dauto=el=>res(autoMgr(el.dataset.d));
 ACT.dept=el=>{const id=el.dataset.d;ask('Departmanı yükselt','Bedel: <b>'+TL(deptCost(id))+'</b><br>Aylık işletme gideri artar.','Yükselt',()=>res(deptUp(id),'Departman yükseltildi.'))};
 /* ---------- Online ---------- */
 function rOnline(){

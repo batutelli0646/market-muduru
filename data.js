@@ -133,22 +133,29 @@ const PLAT=[
 ];
 /* ---- Pazarlama ---- */
 const MKT=[
- {id:'brosur',n:'Broşür dağıtımı',cost:60000,aw:1.5,loc:1,days:7,pr:0,d:'Mahalleye broşür. Yerel etki.'},
- {id:'sosyal',n:'Sosyal medya reklamı',cost:180000,aw:4,loc:0,days:30,pr:0,d:'Tüm zincirde bilinirlik.'},
- {id:'radyo',n:'Radyo kampanyası',cost:350000,aw:6,loc:0,days:30,pr:2,d:'Bölgesel radyo.'},
- {id:'billboard',n:'Billboard',cost:520000,aw:9,loc:0,days:30,pr:3,d:'Büyük şehir panoları.'},
- {id:'tv',n:'TV reklamı',cost:1800000,aw:20,loc:0,days:30,pr:5,d:'Ulusal kanal reklamı.'},
- {id:'sadakat',n:'Sadakat kartı',cost:250000,aw:0,loc:0,days:30,pr:1,d:'Memnuniyeti ve tekrar alışverişi artırır.'}
+ {id:'sosyal',g:'dig',n:'Sosyal medya reklamı',cost:180000,aw:4,days:30,pr:0,d:'Hedefli sosyal medya reklamları.',fol:15000},
+ {id:'arama',g:'dig',n:'Arama motoru reklamı',cost:120000,aw:3,days:30,pr:1,d:'Arama sonuçlarında üst sıra.'},
+ {id:'video',g:'dig',n:'Video reklam',cost:300000,aw:5.5,days:30,pr:2,d:'Platform içi video reklamlar.',fol:30000},
+ {id:'sadakat',g:'dig',n:'Sadakat kartı',cost:250000,aw:0,days:30,pr:1,d:'Memnuniyeti ve tekrar alışverişi artırır.'},
+ {id:'brosur',g:'out',n:'Broşür dağıtımı',cost:60000,aw:1.5,days:7,pr:0,d:'Mahalleye broşür. Yerel etki.'},
+ {id:'durak',g:'out',n:'Otobüs durağı panoları',cost:400000,aw:5,days:30,pr:2,d:'Şehir içi durak panoları.'},
+ {id:'radyo',g:'out',n:'Radyo kampanyası',cost:350000,aw:6,days:30,pr:2,d:'Bölgesel radyo.'},
+ {id:'billboard',g:'out',n:'Billboard',cost:520000,aw:9,days:30,pr:3,d:'Büyük şehir panoları.'},
+ {id:'avmekran',g:'out',n:'AVM ve metro ekranları',cost:700000,aw:8,days:30,pr:3,d:'Yoğun geçiş noktalarında dijital ekranlar.'},
+ {id:'tvb',g:'tv',n:'Bölgesel TV reklamı',cost:700000,aw:8,days:30,pr:3,d:'Bölgesel kanal reklamı.'},
+ {id:'tv',g:'tv',n:'Ulusal TV reklamı',cost:1800000,aw:20,days:30,pr:5,d:'Ulusal kanal reklamı.'},
+ {id:'prime',g:'tv',n:'Prime-time TV kampanyası',cost:3200000,aw:32,days:30,pr:6,d:'Akşam kuşağında en yüksek erişim.'},
+ {id:'inf1',g:'inf',n:'Mikro influencer',cost:90000,aw:1.8,days:7,pr:1,d:'Yerel içerik üreticisi.',fol:8000},
+ {id:'inf2',g:'inf',n:'Orta ölçekli influencer',cost:400000,aw:5,days:14,pr:3,d:'Yaşam tarzı fenomeni.',fol:40000},
+ {id:'inf3',g:'inf',n:'Ünlü isim anlaşması',cost:1500000,aw:14,days:14,pr:5,d:'Ulusal bilinen yüz.',fol:220000}
 ];
 /* ---- Yatırımlar ---- */
 const INV=[
  {id:'erp',n:'Kurumsal yazılım (ERP)',cost:2500000,pr:1,d:'Sipariş ve personel yönetimi daha verimli: işletme gideri −%3.'},
- {id:'depo',n:'Merkezi depo',cost:9000000,pr:3,d:'Toplu alım: mal maliyeti −%2,5.'},
  {id:'ges',n:'Güneş enerjisi (GES)',cost:6000000,pr:2,d:'Elektrik giderleri −%35.'},
  {id:'ozel',n:'Özel markalı ürünler',cost:5000000,pr:3,d:'Temel gıdada kâr marjı +%1,5 puan.'},
  {id:'akademi',n:'Eğitim akademisi',cost:3500000,pr:2,d:'Personel morali ve verimlilik artar; işten ayrılma azalır.'},
  {id:'kurye',n:'Kurye filosu',cost:2800000,pr:2,d:'Online sipariş komisyonları %20 daha düşük.'},
- {id:'soguk',n:'Soğuk zincir sistemi',cost:4200000,pr:2,d:'Taze ürün zayiatı yarıya iner.'},
  {id:'rfid',n:'Akıllı raf sistemi',cost:7000000,pr:4,d:'Stok tükenmesi %40 azalır; sepet büyür.'}
 ];
 /* ---- Şirket departmanları ---- */

@@ -19,10 +19,10 @@ function newGame(o){
    news:[],rivals:makeRivals(),weather:{c:'Güneşli',t:8},env:null,insp:{},list:{},speed:0,sound:true,
    home:{pi:o.pi,di:o.di},mk:{lvl:0,seen:{}},ach:{},over:false,milestone:0,evts:[],events:[],lastReport:null,tutor:1,online:{on:false,orders:0,rev:0},
    cnt:{first:{}},country:'tr',sel:{tab:'ana'},fil:{q:'',type:'',prov:'',sort:'ciro'},opt:{auto:true}};
-  S.env=dayEnv();
+  S.env=dayEnv();xEnsure();
   return S;
 }
-function mReset(){return {rev:0,net:0,cogs:0,waste:0,com:0,wages:0,rent:0,util:0,mkt:0,interest:0,other:0,tax:0,cust:0,units:0,kdvOut:0,kdvIn:0,loss:0,days:0}}
+function mReset(){return {frt:0,inc:0,rev:0,net:0,cogs:0,waste:0,com:0,wages:0,rent:0,util:0,mkt:0,interest:0,other:0,tax:0,cust:0,units:0,kdvOut:0,kdvIn:0,loss:0,days:0}}
 function level(){if(!S)return 1;let l=0;for(let i=0;i<PLV.length;i++)if(S.pts>=PLV[i])l=i;return l+1}
 function nextLvl(){const l=level();return l>=PLV.length?null:PLV[l]}
 function addNews(t,k){S.news.unshift({t:S.t,h:S.h,m:t,k:k||'i'});if(S.news.length>60)S.news.length=60;if(typeof onNews=='function')onNews(t,k)}
@@ -57,7 +57,7 @@ function itemRef(b,i){return MENU[i][3]*b.dp.lev*S.infl}
 function itemCost(b,i){
   const m=MENU[i],sup=SUP.find(s=>s.id==b.sup)||SUP[0];
   let c=m[3]/(1+m[5])*m[4]*CRK*S.infl*sup.cost*(1-S.dept.satin*.007);
-  if(S.inv.depo)c*=.975;
+  c*=costF(b,i);
   if(S.inv.ozel&&m[2]=='Temel gıda')c*=.985;
   return c;
 }
@@ -97,6 +97,7 @@ function demandMult(b,env){
   m*=1.1/(1+.03*d.rivals);
   if(b.ad.left>0)m*=1+b.ad.pw;
   if(S.mkt.some(x=>x.id=='sadakat'))m*=1.04;
+  m*=xDemand(b);
   if(b.type=='sahil'){const mo=env.season;m*=(mo>=5&&mo<=8)?1.8:(mo<=2||mo==11)?.45:1}
   else if(d.coast&&env.season>=5&&env.season<=8)m*=1.1;
   if(b.type=='gece'&&(env.di.dow==5||env.di.dow==6))m*=1.2;
@@ -189,7 +190,7 @@ function dayEnd(){
     // zayiat
     let waste=0;
     for(let i=0;i<MENU.length;i++){
-      const w=MENU[i][8]*.7*(S.inv.soguk?.5:1);
+      const w=MENU[i][8]*.7*(xCold()?.5:1);
       if(w>0&&b.st[i]>0){const q=b.st[i]*w*(1+(b.staff.depo<reqDepo(b)?.5:0));b.st[i]-=q;waste+=q*b.ac[i]}
       b.avg[i]=b.avg[i]*.8+(b.sold[i]+b.lost[i])*.2;
     }
@@ -212,7 +213,7 @@ function accumulate(b){
 function updateSat(b,env){
   const d=b.day;
   const pi=priceIndex(b);
-  let tg=56;
+  let tg=56+xSatBonus(b);
   tg+=clamp((1-pi)*60,-22,16);
   const out=d.lostU/Math.max(1,d.units+d.lostU);
   tg-=clamp(out*90,0,32);

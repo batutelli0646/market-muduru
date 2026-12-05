@@ -20,7 +20,7 @@ function procure(b){
     else{arr[i]=q;}
   }
   if(arr.length){const items={};let t=0,v=0;for(const i in arr){items[i]=arr[i];const c=itemCost(b,+i);t+=arr[i]*c;v+=arr[i]*c*MENU[i][5]}
-    b.inb.push({day:S.t+1+sp.lead,items,cost:t,vat:v});
+    b.inb.push({day:S.t+1+sp.lead+(R()<xOutage()?1:0),items,cost:t,vat:v});
     payFor(t+v,sp.vade,t,v);}
 }
 function payFor(gross,vade,net,vat,now){
@@ -42,7 +42,8 @@ function receive(b){
   b.inb=keep;
 }
 /* ---------- Banka ---------- */
-function kmhLimit(){return Math.round(S.kmhBase*level()*(1+Math.min(1.5,S.branches.length*.05)))}
+function kmhLimit(){return Math.round(S.kmhBase*level()*(1+Math.min(1.5,S.branches.length*.05))*(S.x&&S.x.sal?1.15:1))}
+function loanRate(L){return L.rate*(1-S.dept.finans*.02)*creditMult()}
 function kmhRate(){return .046*(1-S.dept.finans*.02)}
 function loanLimit(){let c=1500000*level()*level()*0.6+1500000;for(const b of S.branches)c+=b.fit*.4;return Math.round(c/50000)*50000}
 function loanDebt(){return S.loans.reduce((a,l)=>a+l.bal,0)}
@@ -52,7 +53,7 @@ function takeLoan(k,amt){
   amt=Math.round(amt/10000)*10000;
   if(amt<100000)return 'En az ₺100.000 çekilebilir.';
   if(amt>loanAvail())return 'Kredi limitiniz yetersiz (kalan '+TL(loanAvail())+').';
-  const r=L.rate*(1-S.dept.finans*.02);
+  const r=loanRate(L);
   const pay=amt*r/(1-Math.pow(1+r,-L.mo));
   S.loans.push({n:L.n,p:amt,r,mo:L.mo,left:L.mo,pay,bal:amt,t:S.t});
   S.cash+=amt*(1-.005);S.mon.other+=amt*.005;
@@ -76,6 +77,7 @@ function stockValue(){let t=0;for(const b of S.branches)for(let i=0;i<MENU.lengt
 function netWorth(){
   let a=S.cash+recvTotal()+stockValue();
   for(const b of S.branches)a+=b.fit*.7;
+  a+=xPortfolio();
   return a-loanDebt()-payTotal()-(S.kdvDue||0)-(S.taxDue||0);
 }
 /* ---------- Kancalar ---------- */
@@ -91,6 +93,7 @@ function dayStartHook(){
 }
 function dayEndHook(){
   for(const b of S.branches){if(b.build>0)continue;procure(b)}
+  xDay();
   // kampanyalar
   for(let i=S.mkt.length-1;i>=0;i--){const c=S.mkt[i],M=MKT.find(x=>x.id==c.id);
     if(M.aw)S.aw+=M.aw/M.days*(1+S.dept.pazarlama*.06)*Math.max(.1,1-S.aw/110);
@@ -111,7 +114,7 @@ function monthEndHook(di){
   m.wages=wages;m.rent=rent;m.util=util;
   const dept=S.dept;let dcost=0;for(const k in dept)dcost+=dept[k]*(k=='ik'||k=='finans'?90000:120000)*S.infl;
   S.cash-=dcost;m.other+=dcost;
-  let ic=0;for(const k in S.inv)ic+=0;
+  xMonth(m,di);
   const pretax=m.net-m.cogs-m.waste-m.com-m.wages-m.rent-m.util-m.mkt-m.interest-m.other;
   let taxable=pretax-S.lossCarry;let tax=0;
   if(taxable>0){tax=taxable*.25;S.lossCarry=0}else S.lossCarry=Math.min(S.lossCarry-pretax,50e6);
@@ -121,7 +124,7 @@ function monthEndHook(di){
   const bal=S.kdvOut-S.kdvIn-S.kdvCarry;
   if(bal>0){S.kdvDue=(S.kdvDue||0)+bal;S.kdvCarry=0}else S.kdvCarry=-bal;
   S.kdvOut=0;S.kdvIn=0;
-  const rep={y:(di.m==0?di.y-1:di.y),m:(di.m+11)%12,net:m.net,rev:m.rev,cogs:m.cogs,waste:m.waste,com:m.com,wages,rent,util,mkt:m.mkt,interest:m.interest,other:m.other,tax,pretax,profit:pretax-tax,cust:m.cust,br:S.branches.length,cash:S.cash,aw:S.aw,sat:avgSat(),nw:netWorth(),days:m.days};
+  const rep={y:(di.m==0?di.y-1:di.y),m:(di.m+11)%12,net:m.net,rev:m.rev,cogs:m.cogs,waste:m.waste,com:m.com,wages,rent,util,mkt:m.mkt,interest:m.interest,other:m.other,tax,pretax,profit:pretax-tax,cust:m.cust,frt:m.frt||0,inc:m.inc||0,br:S.branches.length,cash:S.cash,aw:S.aw,sat:avgSat(),nw:netWorth(),days:m.days};
   S.reports.push(rep);if(S.reports.length>60)S.reports.shift();S.lastReport=rep;
   addNews('Aylık rapor hazır: '+MONN[rep.m]+' net satış '+TLK(rep.net)+', kâr '+TLK(rep.profit)+'.',rep.profit>=0?'g':'b');
   // enflasyon ve zamlar

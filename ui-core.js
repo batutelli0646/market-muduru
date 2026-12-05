@@ -26,8 +26,10 @@ const TABS=[
 ];
 function tabById(id){return TABS.find(t=>t.id==id)}
 function go(id){S.sel.tab=id;S.sel.br=null;S.sel.bs=0;render(true)}
+const TABC={ana:'gold',harita:'green',subeler:'blue',platform:'orange',tedarik:'purple',pazarlama:'pink',prestij:'gold',yatirim:'teal',siralama:'orange',banka:'green',sirket:'blue',online:'gray'};
 function renderNav(){
-  $('#nav').innerHTML=TABS.map(t=>`<button class="nb${S.sel.tab==t.id?' on':''}${t.lock&&t.lock()?' lk':''}" data-a="tab" data-t="${t.id}"><i>${t.lock&&t.lock()?'🔒':t.ic}</i><span>${t.n}</span>${t.id=='banka'&&S.cash<0?'<span class="dot"></span>':''}</button>`).join('');
+  const L=TABS.slice().sort((a,b)=>(b.id=='online')-(a.id=='online'));
+  $('#nav').innerHTML=L.map(t=>{const lk=t.lock&&t.lock();return `<button class="nb${S.sel.tab==t.id?' on':''}${lk?' lk':''}${t.id=='online'?' first':''}" data-a="tab" data-t="${t.id}">${tile(lk?'🔒':t.ic,lk?'gray':TABC[t.id])}<span>${t.n}</span>${t.id=='banka'&&S.cash<0?'<span class="dot"></span>':''}</button>`}).join('');
 }
 function render(top){
   if(!S||S.intro)return;
@@ -55,7 +57,7 @@ function updateTop(){
   <span class="pill" title="Bilinirlik">📈 <b>%${S.aw.toFixed(0)}</b></span>
   <span class="spacer"></span>
   <div class="sp">${SPL.map((l,i)=>`<button data-a="speed" data-s="${i}" class="${S.speed==i?'on':''}" aria-label="Hız ${i}">${l}</button>`).join('')}</div>
-  <button class="ib" data-a="skip" title="Sonraki sabaha atla">⏭️ Gün</button>
+  <button class="ib" data-a="skip" title="Sonraki sabaha atla">⏭️<span class="gl"> Gün</span></button>
   <button class="ib" data-a="country" title="Ülkeler">${c.fl}</button>
   <button class="ib" data-a="settings" title="Ayarlar">⚙️</button>`;
 }
@@ -148,6 +150,7 @@ function loadGame(){
 }
 function rebuildSave(){
   for(const b of S.branches){b.dp=dprof(b.pi,b.di);b.base=baseCust(b);b.dm=0}
-  seedRng(S.seed);S.speed=0;
+  seedRng(S.seed);S.speed=0;xEnsure();
+  if(S.inv.depo&&S.x.dp<1)S.x.dp=1;if(S.inv.soguk&&!S.x.cold)S.x.cold=1;
 }
 function hasSave(){try{const j=localStorage.getItem(SAVEKEY);return !!j&&JSON.parse(j).v==VER}catch(e){return false}}
