@@ -1,11 +1,11 @@
 'use strict';
-/* Tedarik: Tedarikçiler, Filo ve Dağıtım, Depo, Sözleşmeler, Menşei, Dağıtım ağı */
+/* Tedarik: Tedarikçiler, Filo ve Dağıtım, Depo, Sözleşmeler, Dağıtım ağı */
 const fdate=t=>{const d=dateInfo(t);return d.d+' '+MONN[d.m].slice(0,3)};
 function rSupply(){
   const x=xEnsure(),open=S.branches.filter(b=>b.build<=0);
-  const subs=[['ted','Tedarikçiler','🏭','','blue'],['filo','Filo ve Dağıtım','🚚','','orange'],['depo','Depo','🏬','','purple'],['soz','Sözleşmeler','📝','','green'],['mense','Menşei','🌾','','gold'],['dag','Dağıtım ağı','🗺️','','teal']];
+  const subs=[['ted','Tedarikçiler','🏭','','blue'],['filo','Filo ve Dağıtım','🚚','','orange'],['depo','Depo','🏬','','purple'],['soz','Sözleşmeler','📝','','green'],['dag','Dağıtım ağı','🗺️','','teal']];
   return `<h2>Tedarik</h2><div class="grid g3" style="margin-bottom:10px">${stat('📦','blue','Stok değeri',TLK(stockValue()))}${stat('🧾','red','Tedarikçi borcu',TLK(payTotal()))}${stat('🚚','orange','Yoldaki sipariş',String(open.reduce((a,b)=>a+b.inb.length,0)))}</div>`+
-  split('sup',subs,'ted',c=>({ted:supTed,filo:supFilo,depo:supDepo,soz:supSoz,mense:supMense,dag:supDag}[c])(open,x));
+  split('sup',subs,'ted',c=>({ted:supTed,filo:supFilo,depo:supDepo,soz:supSoz,dag:supDag}[c])(open,x));
 }
 function supTed(open){
   const due=S.pay.slice().sort((a,b)=>a[0]-b[0]);
@@ -41,10 +41,6 @@ function supSoz(open,x){
   CATS.map(c=>{const k=x.con.find(q=>q.cat==c),v=x.ci[c];return `<div class="card">${head('🧺','green',c,k?'Sözleşme: ×'+num(k.f,3)+' · '+Math.ceil(k.left/30)+' ay kaldı':'Piyasa: ×'+num(v,3),k?chip('Sabit','ok'):'')}
    ${k?`<button class="btn bad sm" data-a="ccon" data-c="${c}">Cayma (${TLK(180000*S.infl)})</button>`:`<div class="row wr">${[3,6,12].map(m=>`<button class="btn alt sm" data-a="scon" data-c="${c}" data-m="${m}" ${level()<2?'disabled':''}>${m} ay · ×${num(conOffer(c,m),3)}</button>`).join('')}</div>`}</div>`}).join('');
 }
-function supMense(open,x){
-  return ORIGINS.map(o=>{const lk=level()<(o.pr||0)+1,on=x.org==o.id;return `<div class="card${on?' hl':''}${lk?' lock':''}">${head(o.id=='ciftci'?'🌾':o.id=='ithal'?'🚢':'🏞️','gold',o.n,o.d,on?chip('✔ Seçili','ok'):lk?chip('🔒 Seviye '+((o.pr||0)+1),'bad'):'')}
-   <div class="rg"><div><small>Maliyet</small><b>×${num(o.cost,2)}</b></div><div><small>Memnuniyet</small><b>${o.q>=0?'+':''}${num(o.q,1)}</b></div></div>${on||lk?'':`<div style="margin-top:8px"><button class="btn sm" data-a="org" data-o="${o.id}">Seç</button></div>`}</div>`}).join('');
-}
 function supDag(open,x){
   const cnt=REGN.map((n,r)=>open.filter(b=>REG[b.pi]==r).length);
   const cols=['#2a303c','#3d7f8a','#3fbfc4'];
@@ -62,5 +58,4 @@ ACT.bdepot=()=>ask('Depo yatırımı','Depo seviyesi yükseltilecek.','Onayla',(
 ACT.bcold=()=>res(buyCold(),'Soğuk zincir kuruldu.');
 ACT.scon=el=>ask('Sabit fiyat sözleşmesi',el.dataset.c+' için '+el.dataset.m+' ay boyunca ×'+num(conOffer(el.dataset.c,+el.dataset.m),3)+' fiyat kilitlenecek.','İmzala',()=>res(signCon(el.dataset.c,+el.dataset.m),'Sözleşme imzalandı.'));
 ACT.ccon=el=>ask('Sözleşmeden cayma',TLK(180000*S.infl)+' cayma bedeli ödenecek.','Cay',()=>res(cancelCon(el.dataset.c),'Sözleşme feshedildi.'));
-ACT.org=el=>res(setOrigin(el.dataset.o),'Menşei güncellendi.');
 ACT.bdc=el=>res(buyDC(+el.dataset.r),'Dağıtım merkezi hazır.');

@@ -14,7 +14,6 @@ const TABS=[
  {id:'ana',n:'Ana Ekran',ic:'🏠',live:1,r:()=>rHome()},
  {id:'harita',n:'Harita',ic:'🗺️',r:()=>rMap()},
  {id:'subeler',n:'Şubeler',ic:'🏪',live:1,r:()=>rBranches()},
- {id:'platform',n:'Platform',ic:'🛵',r:()=>rPlatform()},
  {id:'tedarik',n:'Tedarik',ic:'📦',r:()=>rSupply()},
  {id:'pazarlama',n:'Pazarlama',ic:'📣',r:()=>rMarketing()},
  {id:'banka',n:'Banka',ic:'🏦',live:1,r:()=>rBank()},
