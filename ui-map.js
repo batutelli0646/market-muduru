@@ -35,7 +35,7 @@ function rProvince(){
     svg+=`<path d="${d[1]}" fill="${TIERC[dp.tn]}" fill-opacity="${lk?.28:.92}" class="${sd==i?'sel':''}" ${owned[i]?'stroke="#fff" stroke-width="1.4"':''} data-a="dist" data-d="${i}"><title>${d[0]} · ${dp.tn}${lk?' · kilitli':''}</title></path>`;
   });
   P[7].forEach((d,i)=>{if(owned[i])svg+=`<text x="${d[2]}" y="${d[3]+4}" style="font-size:${Math.max(14,P[5]/45)}px">🏪${owned[i]>1?owned[i]:''}</text>`});
-  svg+='</svg>';
+  svg+=distLabels(P)+'</svg>';
   const sort=S.sel.dsort||'ad';
   const list=P[7].map((d,i)=>({i,d,dp:dprof(pi,i)}));
   list.sort((a,b)=>sort=='trafik'?b.dp.traffic-a.dp.traffic:sort=='kira'?a.dp.rentm2-b.dp.rentm2:sort=='ogr'?b.dp.student-a.dp.student:a.d[0].localeCompare(b.d[0],'tr'));

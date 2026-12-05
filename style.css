@@ -153,3 +153,5 @@ details.ex{border-bottom:1px solid var(--ln)}details.ex summary{padding:8px 0;cu
 .kpi{background:linear-gradient(180deg,#252b38,#1f2430);border:1px solid var(--ln);border-left:3px solid var(--gold2)}
 h2{display:flex;align-items:center;gap:8px}h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--ln),transparent)}
 .btn{box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.mapbox text.dn{fill:#fff;font-weight:600;paint-order:stroke;stroke:#0a0c10;stroke-width:2.2px;stroke-linejoin:round;pointer-events:none;text-anchor:middle}
+.intro .mapbox svg{max-height:70vh}
