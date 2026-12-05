@@ -2,7 +2,7 @@
 /* Prestij, Yatırımlar, Sıralama, Banka, Şirket, Online, Ayarlar, Ülkeler */
 function rCompany(){
   const x=xEnsure(),nb=S.branches.length;
-  const assets=[['Kasa',Math.max(0,S.cash),COL.gold],['POS alacağı',recvTotal(),COL.blue],['Stok',stockValue(),COL.orange],['Dükkân yatırımı',S.branches.reduce((a,b)=>a+b.fit*.7,0),COL.purple],['Portföy',xPortfolio(),COL.green]];
+  const assets=[['Kasa',Math.max(0,S.cash),COL.gold],['POS alacağı',recvTotal(),COL.blue],['Stok',stockValue(),COL.orange],['Dükkân yatırımı',S.branches.reduce((a,b)=>a+b.fit*.7,0),COL.purple]];
   const liab=[['Banka kredileri',loanDebt()],['Tedarikçi borcu',payTotal()],['Vergi borcu',(S.kdvDue||0)+(S.taxDue||0)]];
   return `<h2>Şirket</h2><div class="grid g3" style="margin-bottom:10px">${stat('🏪','gold','Şube',String(nb))}${stat('👥','blue','Personel',fmt(S.branches.reduce((a,b)=>a+staffTotal(b)+(b.mgr?1:0),0)))}${stat('💎','green','Net varlık',TLK(netWorth()))}</div>
   <div class="card">${head('🏢','gold',esc(S.name),'Genel müdür: '+esc(S.owner)+' · Merkez: '+GEO.P[S.home.pi][0])}${lst([['Aylık enflasyon (son)','%'+num((S.monthInfl||0)*100,1)],['Fiyat endeksi','×'+num(S.infl,2)],['Ücret endeksi','×'+num(S.wageIdx,2)],['Kredi notu',x.cs+' ('+creditGrade()+')']])}</div>
