@@ -1,0 +1,305 @@
+'use strict';
+/* Arayüz: sekmeler, tuval çizimi, ses ve başlangıç. Oyun mantığı game.js içinde. */
+const $=s=>document.querySelector(s);
+let view='store',spd=1,paused=false,tmr=null,frameN=0,fd='manav';
+const stars=r=>{const n=clamp(Math.round(r/20),0,5);return '★'.repeat(n)+'☆'.repeat(5-n);};
+const clock=m=>String(8+Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+let tt=null;
+hooks.toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200);};
+
+/* --- ses: kısa sentezlenmiş sesler ve hafif bir müzik (dosya gerekmez) --- */
+let ac=null,lastDing=0,note=2;
+function tone(f,d,v,type,delay){
+ if(!G.snd||!ac)return;
+ try{
+  const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);
+ }catch(e){}
+}
+hooks.sfx=n=>{
+ if(n==='ding'){const now=performance.now();if(now-lastDing<150)return;lastDing=now;tone(1320,.14,.035);tone(1760,.2,.025,'sine',.07);}
+ else if(n==='end')[523,659,784].forEach((f,i)=>tone(f,.35,.05,'triangle',i*.14));
+ else if(n==='ach')[523,659,784,1047].forEach((f,i)=>tone(f,.4,.05,'triangle',i*.12));
+};
+document.addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();}catch(e){}});
+setInterval(()=>{ // hafif pentatonik müzik, sadece mağaza açıkken
+ if(!G||!G.mus||G.phase!=='open'||paused)return;
+ note=clamp(note+Math.floor(R()*3)-1,0,5);tone([262,294,330,392,440,523][note],.9,.022,'triangle');
+},650);
+
+function hud(){
+ $('#shopName').textContent=SIZE[G.lv.size]+(G.br?' + '+G.br+' şube':'');
+ $('#dayInfo').textContent=CITY[G.city].n+' · Gün '+G.day+' · '+DOW[dow()]+' · '+SEASON[season()];
+ $('#cash').textContent=fmt(G.cash);
+ $('#rep').textContent=stars(G.rep);
+ $('#clock').textContent=clock(G.phase==='open'&&S?S.m:0);
+}
+function go(t){
+ view=t;
+ document.querySelectorAll('.view').forEach(v=>{if(v.id.startsWith('v-'))v.hidden=v.id!=='v-'+t;});
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ render();window.scrollTo(0,0);
+}
+function render(){hud();({store:rStore,stock:rStock,staff:rStaff,up:rUp,rep:rRep})[view]();}
+
+function rStore(){
+ const sp=specialAt(G.day);
+ let h=G.ev?`<div class="ev"><b>${G.ev.n}</b>${G.ev.d}</div>`:'';
+ if(sp)h+=`<div class="ev"><b>${sp[2]}</b>Müşteri ×${sp[3]}, belirli ürünlere talep artar.</div>`;
+ if(G.over)h+=`<div class="card"><h3>İflas</h3><p class="mut">Kasa eksiye düştü, tedarikçiler kapıyı kapattı. Yeni bir oyunla tekrar dene.</p><button class="btn pri" data-a="newg">Yeni oyun</button></div>`;
+ else if(G.phase==='prep'){
+  const empty=lp().filter(x=>stock(x)<5).length,lanes=G.staff.kas+G.lv.self;
+  let up='';for(let d=1;d<=3&&!up;d++){const s=specialAt(G.day+d);if(s&&s!==sp)up=`${s[2]} ${d} gün sonra başlıyor`;}
+  h+=`<div class="card"><h3>Açılış kontrolü</h3><ul class="chk">
+  <li class="${empty?'w':'g'}">${empty?empty+' ürün/markada stok 5’in altında':'Raflar dolu'}</li>
+  <li class="${lanes?'g':'w'}">${lanes?lanes+' kasa açık':'Kasa yok, Ekip sekmesinden kasiyer al'}</li>
+  <li class="${pIdx()>1.15?'w':'g'}">Fiyat endeksi ${Math.round(pIdx()*100)} (100 = piyasa fiyatı)</li>
+  ${G.mor<45?'<li class="w">Ekibin morali düşük</li>':''}${G.debt?`<li class="w">Banka borcu ${fmt(G.debt)}</li>`:''}
+  ${G.comp?`<li class="w">${G.comp} rakip market var, müşteri %${G.comp*7} azaldı</li>`:''}
+  ${G.lv.onl&&!G.staff.kur?'<li class="w">Online sipariş açık ama kurye yok</li>':''}${up?`<li>${up}</li>`:''}</ul>
+  <button class="btn pri" data-a="open">Mağazayı aç · 08:00</button>
+  <div class="row">${G.ad?`<span class="st">Bugünkü kampanya: ${AD[G.ad-1][0]} (müşteri ×${AD[G.ad-1][2]})</span>`:`<select id="adsel" aria-label="Reklam türü">${AD.map((a,i)=>`<option value="${i}">${a[0]} · ${fmt($$(a[1]))} · müşteri ×${a[2]}</option>`).join('')}</select><button class="btn sm" data-a="ad">Reklam ver</button>`}</div></div>`;
+ }else if(G.phase==='open'){
+  h+=`<div class="card"><div class="stats"><div><small>Müşteri</small><b id="s-n">0</b></div><div><small>Kuyruk</small><b id="s-q">0</b></div><div><small>Ciro</small><b id="s-r">₺0</b></div><div><small>Kaçan</small><b id="s-m">0</b></div></div>
+  <div class="row"><button class="btn sm" data-a="pause">${paused?'Devam':'Duraklat'}</button>
+  ${[1,2,4].map(v=>`<button class="btn sm ${spd===v?'on':''}" data-a="spd" data-v="${v}">${v}×</button>`).join('')}
+  <button class="btn sm" data-a="skip">Günü atla</button></div>
+  <p class="mut">Kaçan: rafta bulunamayan ürün ve sabrı tükenip çıkan müşteri sayısı.</p></div>`;
+ }else h+=`<div class="card"><h3>Gün bitti</h3><button class="btn pri" data-a="tab" data-t="rep">Gün raporunu gör</button></div>`;
+ h+=`<div class="row"><label class="sw"><input type="checkbox" id="snd" ${G.snd?'checked':''}>Ses</label><label class="sw"><input type="checkbox" id="mus" ${G.mus?'checked':''}>Müzik</label></div>`;
+ $('#storeCtl').innerHTML=h;
+ if(G.phase==='open')liveUI();
+}
+function liveUI(){
+ hud();
+ if(G.phase!=='open'||!S)return;
+ const set=(i,v)=>{const e=$('#'+i);if(e)e.textContent=v;};
+ set('s-n',S.st.n+S.st.on);set('s-q',S.q.length);set('s-r',fmt(S.st.rev));set('s-m',S.st.miss+S.st.aban);
+ if(view==='stock'&&S.m%6===0)rStock();
+}
+function rStock(){
+ const prep=G.phase==='prep',ds=DEPTS.filter(d=>G.dp.includes(d.id));
+ if(!ds.some(d=>d.id===fd))fd=ds[0].id;
+ let h=`<div class="card"><div class="row" style="justify-content:space-between"><label class="sw"><input type="checkbox" id="auto" ${G.auto?'checked':''}>Her sabah otomatik sipariş</label>
+ <button class="btn sm" data-a="fill" ${prep?'':'disabled'}>Tümünü doldur</button></div>
+ <p class="mut">${prep?'Hedef: markanın günlük talebinin yaklaşık 1,3 katı. Sipariş anında rafa gelir.':'Tedarikçi mağaza açıkken sipariş almaz. Fiyatları istediğin an değiştirebilirsin.'}</p>
+ <div class="gh" style="margin:0">Tedarikçi</div>
+ <div class="chips">${SUP.map((s,i)=>`<button class="chip ${G.sup===i?'on':''}" data-a="sup" data-i="${i}" style="--dc:var(--tag)" ${prep?'':'disabled'}>${s.n}</button>`).join('')}</div>
+ <p class="mut">${SUP[G.sup].d}</p>
+ <div class="row"><button class="btn sm" data-a="barg" ${prep&&G.barg===1?'':'disabled'}>Pazarlık yap</button><span class="st">${G.barg<1?'Bugün %'+Math.round((1-G.barg)*100)+' indirim aldın':G.barg>1?'Bugün fiyatlar %'+Math.round((G.barg-1)*100)+' yükseldi':'Günde bir kez dene, sonuç şansa bağlı'}</span></div></div>
+ <div class="card"><div class="gh" style="margin:0">Fiyatlar ve raf</div>
+ <div class="row"><button class="btn sm" data-a="bulk" data-f=".95">Hepsi −%5</button><button class="btn sm" data-a="bulk" data-f="1.05">Hepsi +%5</button><button class="btn sm" data-a="snap">Piyasaya eşitle</button></div>
+ <label class="sw"><input type="checkbox" id="track" ${G.track?'checked':''}>Fiyatlar enflasyonu kendiliğinden takip etsin</label>
+ <p class="mut">Kampanya müşteri çeker ama marjı düşürür. Fırsat ürünü tek üründe çok müşteri getirir. Göz hizası satışı artırır, kasa önü ek alışveriş getirir. Yer kullanımı: göz hizası ${nPlace(1)}/${eyeLim()}, kasa önü ${nPlace(2)}/${ckLim()}.</p></div>
+ <div class="chips">${ds.map(d=>`<button class="chip ${d.id===fd?'on':''}" data-a="fd" data-id="${d.id}" style="--dc:${d.c}">${d.n}</button>`).join('')}</div>
+ <button class="btn sm" data-a="fill" data-d="${fd}" ${prep?'':'disabled'}>Bu reyonu doldur</button>`;
+ [...new Set(PR.filter(x=>x.d===fd).map(x=>x.b))].forEach(b=>{
+  const sk=PR.filter(x=>x.b===b&&avail(x)),m=sm(b);
+  h+=`<div class="pc"><div class="ph"><b>${sk[0].pn}</b><span class="st">${m>1.4?'sezonda':m<.5?'sezon dışı':''}</span></div>
+  <div class="row"><button class="btn sm ${G.promo[b]?'on':''}" data-a="promo" data-b="${b}">Kampanya: ${promoOf(b)[0]}</button><button class="btn sm ${G.place[b]?'on':''}" data-a="place" data-b="${b}">${PLACE[G.place[b]||0]}</button></div>`;
+  sk.forEach(x=>{
+   const p=G.p[x.id],t=stock(x),c=cost(x),mg=(eff(x)-c)/eff(x),L=life(x),old=L<999&&p.st.length&&p.st[0].age+1>=L;
+   if(!p.on){h+=`<div class="sk off"><span>${x.n}<em>${TIERS[x.t]}</em></span><button class="btn sm" data-a="on" data-id="${x.id}">Rafa koy</button></div>`;return;}
+   h+=`<div class="sk"><div class="ph"><span><b>${x.n}</b><em>${TIERS[x.t]}</em></span><span class="st ${t<5?'low':''}">${t}/${cap()}${old?'<i>yarın bozulur</i>':''}</span></div>
+   <div class="bar"><i style="width:${Math.min(100,t/cap()*100)}%"></i></div>
+   <div class="pr"><span>Alış <b>${pf(c)}</b></span>
+   <span class="stp"><button class="sb" data-a="pp" data-id="${x.id}" data-d="-1" aria-label="${x.n} fiyatını düşür">−</button><b class="price">${pf(p.price)}</b><button class="sb" data-a="pp" data-id="${x.id}" data-d="1" aria-label="${x.n} fiyatını artır">+</button></span>
+   <span class="mg ${mg<.12?'low':''}">Kâr %${Math.round(mg*100)}</span></div>
+   <div class="row" style="justify-content:space-between"><div class="ord">${[10,25].map(q=>`<button class="btn sm" data-a="ord" data-id="${x.id}" data-q="${q}" ${prep?'':'disabled'}>+${q}</button>`).join('')}<button class="btn sm" data-a="ord" data-id="${x.id}" data-q="max" ${prep?'':'disabled'}>Doldur</button></div>
+   <span class="st">Talep ≈ ${Math.round(p.ema)} <button class="btn sm" data-a="on" data-id="${x.id}">Kaldır</button></span></div></div>`;
+  });
+  h+='</div>';
+ });
+ $('#v-stock').innerHTML=h;
+}
+function rStaff(){
+ const lock=G.phase==='open';
+ let h=`<div class="card"><h3>Ekip</h3><p class="mut">Maaşlar her gün kapanışta ödenir: ${fmt(STF.reduce((s,a)=>s+wage(a)*G.staff[a.k],0))}. ${lock?'Mağaza açıkken ekip ve vardiya değiştirilemez.':''}</p>
+ <div class="ph"><b>Moral</b><span class="st">%${Math.round(G.mor)}</span></div><div class="bar"><i style="width:${G.mor}%;background:${G.mor<45?'var(--bad)':'var(--ok)'}"></i></div>
+ <p class="mut">Düşük moral kasa hızını ve memnuniyeti düşürür, çok düşerse çalışan ayrılır. Uzun kuyruk ve zarar morali bozar, kâr artırır.</p>
+ <div class="gh" style="margin:0">Vardiya</div>
+ <div class="chips">${SHIFT.map((s,i)=>`<button class="chip ${G.shift===i?'on':''}" data-a="shift" data-i="${i}" style="--dc:var(--tag)" ${lock?'disabled':''}>${s[0]}</button>`).join('')}</div>
+ <p class="mut">${SHIFT[G.shift][1]}</p></div>`;
+ if(G.ask)h+=`<div class="card"><h3>Zam talebi</h3><p class="mut">Ekip %8 zam istiyor. Kabul edersen maaşlar kalıcı %8 artar, moral +25 olur. Reddedersen moral −12 olur. ${3-G.askDays} gün içinde cevap vermezsen moral düşer.</p>
+ <div class="row"><button class="btn pri" data-a="raise" data-v="1">Zam ver</button><button class="btn" data-a="raise" data-v="0">Reddet</button></div></div>`;
+ STF.forEach(s=>{
+  h+=`<div class="card"><div class="ph"><h3>${s.n}</h3><span class="st">${fmt(wage(s))} / gün</span></div><p class="mut">${s.d}</p>
+  <div class="row" style="justify-content:space-between"><span class="stp"><button class="sb" data-a="stf" data-k="${s.k}" data-d="-1" ${lock?'disabled':''} aria-label="${s.n} çıkar">−</button><b class="price">${G.staff[s.k]}</b><button class="sb" data-a="stf" data-k="${s.k}" data-d="1" ${lock?'disabled':''} aria-label="${s.n} işe al">+</button></span><span class="st">en fazla ${s.mx}</span></div></div>`;
+ });
+ $('#v-staff').innerHTML=h;
+}
+function rUp(){
+ const lock=G.phase==='open',lim=limit();
+ let h=`<div class="card"><h3>Yeni reyonlar</h3>`;
+ DEPTS.forEach(d=>{
+  const has=G.dp.includes(d.id);
+  h+=`<div class="row" style="justify-content:space-between"><span><b style="border-left:6px solid ${d.c};padding-left:8px">${d.n}</b></span>${has?'<span class="st">Açık</span>':`<button class="btn sm" data-a="dept" data-id="${d.id}" ${lock||G.cash<$$(d.cost)?'disabled':''}>${fmt($$(d.cost))}</button>`}</div>`;
+ });
+ h+=`</div>`;
+ ['Mağaza','Ticaret','Hizmetler'].forEach((gn,gi)=>{
+  h+=`<div class="gh">${gn}</div>`;
+  UP.filter(u=>u.g===gi).forEach(u=>{
+   const lv=G.lv[u.k],mx=u.c.length;
+   h+=`<div class="card"><div class="ph"><h3>${u.n}</h3><span class="pips">${u.c.map((_,i)=>`<i class="${i<lv?'f':''}"></i>`).join('')}</span></div><p class="mut">${u.d}</p>
+   ${lv>=mx?'<span class="st">En üst seviye</span>':`<button class="btn" data-a="up" data-k="${u.k}" ${lock||G.cash<$$(u.c[lv])?'disabled':''}>Yükselt · ${fmt($$(u.c[lv]))}</button>`}</div>`;
+  });
+ });
+ h+=`<div class="gh">Finans</div><div class="card"><div class="ph"><h3>Banka kredisi</h3><span class="st">Borç ${fmt(G.debt)} / limit ${fmt(lim)}</span></div>
+ <p class="mut">Günlük faiz %0,35 ve her akşam kasadan düşer. Limit unvanınla büyür. Kâr etmeyen bir mağazada borç hızla büyür.</p>
+ <div class="row">${LOANS.map((a,i)=>`<button class="btn sm" data-a="loan" data-i="${i}" ${lock||G.debt+$$(a)>lim?'disabled':''}>+${fmt($$(a))}</button>`).join('')}</div>
+ <div class="row"><button class="btn sm" data-a="repay" data-v=".25" ${G.debt&&G.cash>0?'':'disabled'}>Borcun %25’ini öde</button><button class="btn sm" data-a="repay" data-v="1" ${G.debt&&G.cash>0?'':'disabled'}>Tümünü öde</button></div></div>`;
+ const bc=$$(BRC[G.br]||0);
+ h+=`<div class="gh">Zincir</div><div class="card"><div class="ph"><h3>Şube zinciri</h3><span class="st">${G.br}/${BRC.length} şube</span></div><p class="mut">Her şube, ana mağazanın son 7 günlük kârının bir kısmını getirir. Ana mağazan ne kadar güçlüyse şubeler o kadar kazanır. Büyük süpermarket seviyesi gerekir.</p>
+ ${G.br>=BRC.length?'<span class="st">Tüm şubeler açık</span>':`<button class="btn" data-a="sube" ${lock||G.cash<bc||G.lv.size<2?'disabled':''}>Şube aç · ${fmt(bc)}</button>`}</div>`;
+ $('#v-up').innerHTML=h;
+}
+function rRep(){
+ const r=G.rpt,ri=rankIdx(),nx=RANK[ri+1];
+ let h='';
+ if(r){
+  const row=(a,b,c)=>`<tr><td>${a}</td><td class="${c||''}">${b}</td></tr>`,mx=Math.max(1,...G.hist.map(a=>Math.abs(a.net)));
+  h+=`<div class="card"><h3>Gün ${r.day} raporu</h3><div class="big ${r.net>=0?'ok':'bad'}">${fmt(r.net)}</div><p class="mut">Net kâr</p>
+  <table>${row('Ciro',fmt(r.rev))}${r.svc?row('Hizmet geliri (ciroya dahil)',fmt(r.svc)):''}${r.imp?row('Kasa önü satışı (ciroya dahil)',fmt(r.imp)):''}${r.on?row('Online sipariş',r.on+' adet'):''}${row('Satılan ürünün maliyeti','−'+fmt(r.cogs))}${row('Bozulan ürün ('+r.spoilN+' adet)','−'+fmt(r.spoil),r.spoil>0?'bad':'')}${row('Maaşlar','−'+fmt(r.wages))}${row('Kira','−'+fmt(r.rent))}${row('Elektrik','−'+fmt(r.elec))}${r.ad?row('Reklam','−'+fmt(r.ad)):''}${r.intr?row('Kredi faizi','−'+fmt(r.intr)):''}${G.br?row('Şube geliri',fmt(r.bn)):''}</table></div>
+  <div class="card"><h3>Müşteriler</h3><table>${row('Alışveriş yapan',r.n)}${row('Rafta bulamadığı ürün',r.miss,r.miss>10?'bad':'')}${row('Kuyrukta bekleyip çıkan',r.aban,r.aban>0?'bad':'')}${row('Mağaza doluyken geri dönen',r.away)}${row('Memnuniyet','%'+Math.round(r.sat))}${row('Ekip morali','%'+Math.round(G.mor))}${row('Kendi marka payı','%'+Math.round(r.own*100))}${row('En çok satanlar',r.top.join(', ')||'—')}</table></div>`;
+  if(r.ach.length)h+=`<div class="ev"><b>Başarım</b>${r.ach.join(', ')}</div>`;
+  h+=`<div class="card"><h3>Son ${G.hist.length} gün net kâr</h3><div class="bars">${G.hist.map(a=>`<div title="Gün ${a.d}: ${fmt(a.net)}"><i style="height:${Math.round(Math.abs(a.net)/mx*44)}px;background:var(--${a.net>=0?'ok':'bad'});${a.net>=0?'margin-top:auto;':'margin-bottom:auto;'}"></i></div>`).join('')}</div></div>`;
+ }else h+=`<div class="card"><h3>Rapor</h3><p class="mut">İlk günün sonunda rapor burada görünecek.</p></div>`;
+ h+=`<div class="card"><h3>${RANK[ri][1]}</h3><p class="mut">Toplam kâr ${fmt(G.profit)}${nx?'. Sonraki unvan '+nx[1]+' için '+fmt(nx[0]-G.profit)+' kaldı.':'. En üst unvandasın.'} Marka tanınırlığı %${Math.round(G.brand)}, rakip market ${G.comp}.</p></div>`;
+ h+=`<div class="card"><h3>Yeni şehir</h3><p class="mut">Şu an ${CITY[G.city].n}. Toplam kâr 5 milyona ulaşınca zinciri devredip bir sonraki şehirde sıfırdan başlayabilirsin. Kalıcı kazanç: her puan müşteri sayısını %5 artırır ve başlangıç kasasına ₺3.000 ekler. Şu an kazanacağın puan: ${ptsNow()}. Mevcut puanın: ${G.pt}.</p><button class="btn" data-a="pres" ${ptsNow()<1||G.phase==='open'?'disabled':''}>Yeni şehirde başla</button></div>`;
+ h+=`<div class="card"><h3>Başarımlar ${Object.keys(G.ach).length}/${ACH.length}</h3>${ACH.map(a=>`<div class="ach ${G.ach[a[0]]?'d':''}"><span><b>${a[1]}</b> ${a[2]}</span><span>${G.ach[a[0]]?'Tamam':fmt(a[3])}</span></div>`).join('')}</div>`;
+ if(G.phase==='report'&&!G.over)h+=`<button class="btn pri" data-a="next">Gün ${G.day+1} için hazırlan</button>`;
+ h+=`<button class="btn" data-a="newg">Yeni oyun</button>`;
+ $('#v-rep').innerHTML=h;
+}
+
+/* --- eylemler --- */
+const ACT={
+ tab(d){go(d.t);},
+ open(){openDay();go('store');},
+ ad(){const a=AD[+$('#adsel').value];if(G.ad||G.cash<$$(a[1]))return;G.cash-=$$(a[1]);G.ad=+$('#adsel').value+1;render();},
+ pres(){const n=ptsNow();if(n<1||G.phase==='open')return;G=newGame({pt:G.pt+n,city:(G.city+1)%CITY.length,runs:G.runs+1});S=null;saveGame();hooks.toast('Yeni şehir: '+CITY[G.city].n);go('store');},
+ fill(d){lateHit=0;autoFill(d.d);render();},
+ fd(d){fd=d.id;rStock();},
+ on(d){const p=G.p[d.id],x=PR.find(a=>a.id===d.id);if(p.on&&stock(x)>0){hooks.toast('Önce stoku erit');return;}p.on=!p.on;rStock();},
+ ord(d){lateHit=0;order(d.id,d.q==='max'?999:+d.q);if(lateHit)hooks.toast('Teslimat eksik geldi');render();},
+ pp(d){const x=PR.find(a=>a.id===d.id),p=G.p[d.id];p.price=clamp(Math.round((p.price+step(x)*+d.d)*2)/2,.5,p.rf*2.2);render();},
+ bulk(d){bulkPrice(+d.f);render();},
+ snap(){snapPrice();hooks.toast('Fiyatlar piyasa fiyatına eşitlendi');render();},
+ sup(d){if(G.phase==='prep'){G.sup=+d.i;render();}},
+ barg(){if(G.phase!=='prep'||G.barg!==1)return;G.barg=R()<.55?.94:1.03;hooks.toast(G.barg<1?'Pazarlık tuttu: bugün %6 indirim':'Pazarlık tutmadı: fiyatlar %3 arttı');render();},
+ promo(d){
+  const l=((G.promo[d.b]||0)+1)%PROMO.length;
+  if(l===4)Object.keys(G.promo).forEach(k=>{if(G.promo[k]===4)G.promo[k]=0;});
+  G.promo[d.b]=l;rStock();
+ },
+ place(d){
+  let l=((G.place[d.b]||0)+1)%3;
+  if(l===1&&nPlace(1)>=eyeLim())l=2;
+  if(l===2&&nPlace(2)>=ckLim())l=0;
+  G.place[d.b]=l;rStock();
+ },
+ stf(d){const s=STF.find(a=>a.k===d.k),n=G.staff[d.k]+ +d.d;if(G.phase==='open'||n<0||n>s.mx)return;G.staff[d.k]=n;render();},
+ shift(d){if(G.phase!=='open'){G.shift=+d.i;render();}},
+ raise(d){if(+d.v){G.wm=Math.round(G.wm*1.08*1000)/1000;G.mor=clamp(G.mor+25,0,100);}else G.mor=clamp(G.mor-12,0,100);G.ask=false;render();},
+ dept(d){const x=DEPTS.find(a=>a.id===d.id);if(G.cash<$$(x.cost)||G.phase==='open')return;G.cash-=$$(x.cost);G.dp.push(x.id);PR.filter(a=>a.d===x.id&&a.t===1).forEach(a=>G.p[a.id].on=true);fd=x.id;hooks.toast(x.n+' reyonu açıldı');render();},
+ up(d){const u=UP.find(a=>a.k===d.k),lv=G.lv[d.k];if(lv>=u.c.length||G.cash<$$(u.c[lv])||G.phase==='open')return;G.cash-=$$(u.c[lv]);G.lv[d.k]++;hooks.toast(u.n+' yükseltildi');render();},
+ loan(d){const a=$$(LOANS[+d.i]);if(G.phase==='open'||G.debt+a>limit())return;G.debt+=a;G.cash+=a;hooks.toast(fmt(a)+' kredi çekildi');render();},
+ repay(d){const a=Math.min(G.debt*+d.v,Math.max(0,G.cash));G.debt=Math.round(G.debt-a);G.cash-=a;render();},
+ sube(){const c=$$(BRC[G.br]||0);if(G.br>=BRC.length||G.cash<c||G.lv.size<2||G.phase==='open')return;G.cash-=c;G.br++;hooks.toast('Yeni şube açıldı');render();},
+ pause(){paused=!paused;if(!paused)run();render();},
+ spd(d){spd=+d.v;render();},
+ skip(){while(G.phase==='open')tick();},
+ next(){nextDay();go('store');},
+ newg(d,el){if(!el.dataset.c){el.dataset.c=1;el.textContent='Emin misin? Tekrar dokun';return;}G=newGame();S=null;saveGame();go('store');}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f)f(b.dataset,b);});
+document.addEventListener('change',e=>{
+ const k={auto:'auto',track:'track',snd:'snd',mus:'mus'}[e.target.id];
+ if(k){G[k]=e.target.checked;saveGame();}
+});
+
+/* --- zaman akışı --- */
+function run(){
+ clearTimeout(tmr);
+ if(!S||G.phase!=='open'||paused)return;
+ tmr=setTimeout(()=>{tick();if(G.phase==='open'){liveUI();run();}},110/spd);
+}
+hooks.run=()=>{paused=false;run();};
+hooks.done=()=>{clearTimeout(tmr);saveGame();if(view==='store'||view==='rep')go('rep');else render();};
+
+/* --- tuval --- */
+const cv=$('#cv'),cx=cv.getContext('2d');let css=null,last=0;
+function col(n){return css.getPropertyValue(n).trim();}
+function draw(dt){
+ if(view!=='store')return;
+ const dpr=window.devicePixelRatio||1,w=Math.round(cv.clientWidth*dpr);
+ if(!w)return;
+ if(cv.width!==w){cv.width=w;cv.height=Math.round(w*H/W);}
+ if(!css||frameN%90===0)css=getComputedStyle(document.documentElement);
+ const k=cv.width/W;
+ cx.setTransform(k,0,0,k,0,0);cx.clearRect(0,0,W,H);
+ cx.fillStyle=col('--fl');cx.fillRect(0,0,W,H);
+ cx.fillStyle=col('--ln');cx.fillRect(W-6,ENT.y-14,6,28);
+ cx.font='700 9px Figtree,system-ui,sans-serif';cx.textAlign='center';
+ const act=lp();
+ DEPTS.forEach((d,i)=>{
+  const s=SH[i],on=G.dp.includes(d.id);
+  if(on){
+   cx.fillStyle=d.c;cx.globalAlpha=.9;cx.fillRect(s[0],s[1],SW,SHH);cx.globalAlpha=1;
+   const it=act.filter(x=>x.d===d.id),f=it.reduce((a,x)=>a+Math.min(1,stock(x)/cap()),0)/Math.max(1,it.length);
+   cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect(s[0]+4,s[1]+SHH-6,SW-8,3);
+   cx.fillStyle=f<.15?'#FF6A5C':'#fff';cx.fillRect(s[0]+4,s[1]+SHH-6,(SW-8)*Math.min(1,f*1.6),3);
+   cx.fillStyle='#fff';cx.fillText(d.n,s[0]+SW/2,s[1]+11);
+  }else{
+   cx.strokeStyle=col('--mut');cx.setLineDash([3,3]);cx.strokeRect(s[0]+.5,s[1]+.5,SW-1,SHH-1);cx.setLineDash([]);
+   cx.fillStyle=col('--mut');cx.fillText(d.n,s[0]+SW/2,s[1]+15);
+  }
+ });
+ // boş köşe: fırsat ürünü, özel gün ya da mevsim tabelası
+ const deal=dealBase(),sp=specialAt(G.day),sign=deal?'FIRSAT: '+BP.find(b=>b[0]===deal)[1]:sp?sp[2].toLocaleUpperCase('tr-TR'):SEASON[season()].toLocaleUpperCase('tr-TR');
+ cx.fillStyle=col('--tag');cx.fillRect(112,142,200,16);cx.fillStyle='#1B1600';cx.fillText(sign,212,153);
+ // hizmet köşeleri (açık olanlar)
+ let ix=214;
+ [['kafe','Kafe','#7B4B2A'],['kargo','Kargo','#B58A1B'],['fatura','ATM','#2E6F9E'],['onl','Kurye','#3E8E5A']].forEach(a=>{
+  if(G.lv[a[0]]){cx.fillStyle=a[2];cx.fillRect(ix,200,34,18);cx.fillStyle='#fff';cx.fillText(a[1],ix+17,212);ix+=38;}
+ });
+ const lanes=S&&G.phase==='open'?S.lanes:null,nl=lanes?lanes.length:G.staff.kas+G.lv.self;
+ for(let i=0;i<nl;i++){
+  const self=lanes?lanes[i].k==='s':i>=G.staff.kas,busy=lanes&&lanes[i].c;
+  cx.fillStyle=self?col('--tag'):col('--ink');cx.fillRect(laneX(i),LANE_Y,32,14);
+  if(busy){cx.fillStyle=col('--ok');cx.fillRect(laneX(i),LANE_Y+11,32,3);}
+  if(!self){cx.fillStyle=col('--sf');cx.beginPath();cx.arc(laneX(i)+16,LANE_Y+20,3.4,0,7);cx.fill();}
+ }
+ if(!S||G.phase!=='open'&&!S.cust.length)return;
+ const e=Math.min(1,dt*2.8*(paused?0:spd)),tm=performance.now()/130;
+ S.cust=S.cust.filter(c=>{
+  if(c.state==='shop'&&Math.hypot(c.tx-c.x,c.ty-c.y)<4&&R()<.03){c.tx=c.sh[0]+R()*(SW-6)+3;c.ty=c.sh[1]+SHH+4+R()*8;} // reyonda gezinme
+  c.x+=(c.tx-c.x)*e;c.y+=(c.ty-c.y)*e;
+  if(c.state==='out'&&Math.hypot(c.x-ENT.x,c.y-ENT.y)<9)return false;
+  const moving=Math.hypot(c.tx-c.x,c.ty-c.y)>2,by=moving?Math.sin(tm+c.id)*.9:0;
+  cx.globalAlpha=c.state==='out'?.55:1;cx.fillStyle=c.T.c;cx.beginPath();cx.arc(c.x,c.y+by,3.8,0,7);cx.fill();
+  if(c.state==='queue'&&S.m-c.qt>c.T.p*.7){cx.strokeStyle='#D3352A';cx.lineWidth=1.5;cx.stroke();}
+  cx.globalAlpha=1;return true;
+ });
+ S.fx=S.fx.filter(f=>{ // satış sonrası yükselen tutar
+  f.t+=dt*(paused?0:spd);if(f.t>1.2)return false;
+  cx.globalAlpha=1-f.t/1.2;cx.fillStyle=col('--ok');cx.fillText('+'+fmt(f.v),f.x,f.y-6-f.t*14);cx.globalAlpha=1;return true;
+ });
+}
+function frame(t){
+ const dt=Math.min(.05,(t-last)/1000||0);last=t;frameN++;
+ try{draw(dt);}catch(err){}
+ requestAnimationFrame(frame);
+}
+
+/* --- başlangıç --- */
+function boot(d){
+ G=migrate(d&&d.v?d:loadGame())||newGame();
+ if(G.phase==='open')G.phase='prep';
+ go('store');
+ requestAnimationFrame(frame);
+}
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.claude?.hot?.snapshot?.(()=>G);
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});

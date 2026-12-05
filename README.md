@@ -9,3 +9,11 @@ Tarayıcıda oynanan, tek dosyalık süpermarket yönetim simülasyonu. `index.h
 - Şube zinciri, başarımlar, reklam kampanyaları
 - Yeni şehirde başla: kalıcı bonus puanı
 - Eski kayıtlar otomatik yeni sürüme taşınır
+
+## Son güncelleme
+- Kampanyalar (%15/%25 indirim, 2 al 1 öde, fırsat ürünü), raf yerleşimi (göz hizası / kasa önü)
+- Tedarikçi seçimi + pazarlık, banka kredisi, özel günler (Ramazan, bayramlar, yılbaşı, okul açılışı, Efsane Cuma)
+- Personel: vardiya, moral, zam talebi
+- Ses efektleri, müzik, hareketli müşteriler
+- Toplu fiyat işlemleri, yumuşatılmış enflasyon, tek reklam menüsü
+- Dosyalar: index.html, style.css, data.js, game.js, ui.js (hepsi 1000 satırın altında)
