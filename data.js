@@ -58,7 +58,6 @@ const EV=[
 const PAYDAY={n:'Maaş günü',d:'Müşteri %35 artar.',tm:1.35};
 const STF=[{k:'kas',n:'Kasiyer',w:700,mx:6,d:'Bir kasa açar ve kuyruğu eritir.'},{k:'rey',n:'Reyon görevlisi',w:650,mx:5,d:'Sepetleri %6 büyütür, bozulan ürünün %8’ini kurtarır.'},{k:'tem',n:'Temizlik görevlisi',w:500,mx:3,d:'Müşteri memnuniyetine +3 puan katar.'},
  {k:'bar',n:'Barista',w:650,mx:2,d:'Kafe köşesi tam verimle çalışır. Barista yoksa gelir yarıya düşer.'},{k:'kur',n:'Kurye',w:600,mx:6,d:'Günde 16 online sipariş teslim eder.'}];
-const SHIFT=[['Normal','Dengeli çalışma.',1],['Rahat vardiya','Kasalar %10 yavaş, moral her gün +2.',.9],['Yoğun mesai','Kasalar %15 hızlı, maaşlar %15 fazla, moral her gün −4.',1.15]];
 // g: 0 mağaza, 1 ticaret, 2 hizmetler. Hizmetlerde pc: müşteri başına kullanma ihtimali, rv: gelir, mg: kâr oranı, tr: saatlik müşteri artışı
 const UP=[
  {k:'size',g:0,n:'Dükkân alanı',d:'Müşteri +2,5 kişi/saat, mağaza kapasitesi artar, kira artar.',c:[12000,28000,60000,120000,300000,700000]},
@@ -89,28 +88,6 @@ const LOANS=[20000,100000,500000,2000000];
 const BRC=[400000,900000,2000000,4500000,10000000];
 const CITY=[{n:'Eskişehir',tm:1,rm:1},{n:'Trabzon',tm:.9,rm:.8},{n:'Ankara',tm:1.1,rm:1.2},{n:'İzmir',tm:1.2,rm:1.4},{n:'İstanbul',tm:1.4,rm:2}];
 const AD=[['Broşür',1200,1.25],['Radyo',6000,1.5],['TV reklamı',25000,2]];
-const ACH=[
- ['kar','İlk kâr','Bir günü kârla kapat',500,r=>r.net>0],
- ['c100','Dolu mağaza','Bir günde 100 müşteri',1000,r=>r.n>=100],
- ['c300','Kuyruk var','Bir günde 300 müşteri',5000,r=>r.n>=300],
- ['rep','Güvenilir market','İtibarı 80’e çıkar',3000,(r,g)=>g.rep>=80],
- ['d5','Geniş çeşit','5 reyon aç',3000,(r,g)=>g.dp.length>=5],
- ['d10','Tam kadro','10 reyon aç',12000,(r,g)=>g.dp.length>=10],
- ['k10','İyi gün','Bir günde ₺10.000 net kâr',5000,r=>r.net>=10000],
- ['k50','Muhteşem gün','Bir günde ₺50.000 net kâr',25000,r=>r.net>=50000],
- ['own','Kendi markan','Satışların %15’i kendi markandan olsun',8000,r=>r.own>=.15],
- ['kafe','Kahve kokusu','Kafe köşesi aç',2000,(r,g)=>g.lv.kafe>0],
- ['onl','Kapıda teslimat','Bir günde 20 online sipariş',6000,r=>r.on>=20],
- ['s1','İkinci dükkân','İlk şubeni aç',10000,(r,g)=>g.br>=1],
- ['s5','Zincir','5 şubeye ulaş',100000,(r,g)=>g.br>=5],
- ['rak','Rakibe rağmen','2 rakip varken kârla kapat',8000,(r,g)=>g.comp>=2&&r.net>0],
- ['full','Boş raf yok','En az 60 müşteriyle rafta ürün kaçırmadan kapat',4000,r=>r.n>=60&&r.miss===0],
- ['pr','Kampanya ustası','5 üründe aynı anda kampanya yap',2000,(r,g)=>Object.values(g.promo).filter(v=>v).length>=5],
- ['fab','Fabrikatör','Kendi marka fabrikasını kur',15000,(r,g)=>g.lv.fab>0],
- ['d16','Her şey var','Tüm 16 reyonu aç',40000,(r,g)=>g.dp.length>=DEPTS.length],
- ['war','Fiyat savaşı gazisi','Rakibin fiyat savaşı sürerken kârla kapat',6000,(r,g)=>g.war>0&&r.net>0],
- ['q5','Görev avcısı','5 görevi tamamla',5000,(r,g)=>g.qdone>=5],
- ['mor','Mutlu ekip','Personel morali 90’ın üstüne çıksın',4000,(r,g)=>g.mor>=90]];
 // mağaza krokisi (tuval birimi)
 const W=360,H=250,ENT={x:350,y:150},SW=76,SHH=24,SH=DEPTS.map((d,i)=>[10+(i%4)*86,22+Math.floor(i/4)*38]);
 const laneX=i=>14+i*42,LANE_Y=216;

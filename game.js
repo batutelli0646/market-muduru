@@ -4,7 +4,7 @@ const R=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hooks={toast(){},run(){},done(){},sfx(){},pend(){}};
 let G,S=null,lateHit=0;
 // enflasyon her gün %0,2: maliyetler ve piyasa fiyatları birlikte yükselir
-const inf=()=>Math.pow(1.002,G.day-1),$$=n=>Math.round(n*inf()/10)*10,wage=a=>Math.round(a.w*inf()*G.wm*(G.shift===2?1.15:1));
+const inf=()=>Math.pow(1.002,G.day-1),$$=n=>Math.round(n*inf()/10)*10,wage=a=>Math.round(a.w*inf()*G.wm);
 const lp=()=>PR.filter(x=>G.dp.includes(x.d)&&G.p[x.id].on&&avail(x));
 const avail=x=>G.lv.brand>=NEED[x.t];
 const stock=x=>G.p[x.id].st.reduce((s,b)=>s+b.q,0);
@@ -227,7 +227,7 @@ function closeDay(){
   bn=Math.round((Math.max($$(3000),.3*av)*(.85+R()*.3)-$$(3000))*G.br);G.cash+=bn;
  }
  // personel morali: kuyruk stresi, kâr, vardiya
- G.mor=clamp(G.mor+1-Math.min(8,st.aban/3)+(main>0?1:-1)+[0,2,-4][G.shift]-(st.miss>40?2:0),0,100);
+ G.mor=clamp(G.mor+1-Math.min(8,st.aban/3)+(main>0?1:-1)-(st.miss>40?2:0),0,100);
  if(G.ask){if(++G.askDays>=3){G.ask=false;G.mor=clamp(G.mor-10,0,100);hooks.toast('Zam isteği cevapsız kaldı, moral düştü');}}
  else if(G.mor<45&&R()<.35){G.ask=true;G.askDays=0;hooks.toast('Ekip zam istiyor. Ekip sekmesine bak');}
  if(G.mor<15&&R()<.4){
@@ -244,17 +244,16 @@ function closeDay(){
  G.rpt={day:G.day,rev:st.rev,cogs:st.cogs,spoil,spoilN,wages,rent,elec,ad,intr,net,bn,n:st.n,miss:st.miss,aban:st.aban,away:st.away,empty:st.empty,sat:avg,svc:st.svc,imp:st.imp,on:st.on,own,ach:[],
   top:lp().slice().sort((a,b)=>G.p[b.id].rev-G.p[a.id].rev).slice(0,3).filter(x=>G.p[x.id].rev>0).map(x=>x.pn+' ('+x.n+')')};
  questCheck(G.rpt);
- ACH.forEach(a=>{if(!G.ach[a[0]]&&a[4](G.rpt,G)){G.ach[a[0]]=1;G.cash+=a[3];G.rpt.ach.push(a[1]+' +'+fmt(a[3]));}});
  G.phase='report';
  if(G.cash<-$$(8000))G.over=true;
  if(rankIdx()>r0)hooks.toast('Yeni unvan: '+RANK[rankIdx()][1]);
- else if(G.rpt.ach.length)hooks.toast('Başarım: '+G.rpt.ach[0]);
- hooks.sfx(G.rpt.ach.length||rankIdx()>r0?'ach':'end');
+ else if(G.rpt.ach.length)hooks.toast(G.rpt.ach[0]);
+ hooks.sfx(rankIdx()>r0||G.rpt.ach.some(t=>/Görev tamam/.test(t))?'ach':'end');
  hooks.done();
 }
 function openDay(){
  G.phase='open';
- const rm=(.75+.35*G.mor/100)*SHIFT[G.shift][2],lanes=[];
+ const rm=(.75+.35*G.mor/100),lanes=[];
  for(let i=0;i<G.staff.kas;i++)lanes.push({r:(1+.15*G.lv.egit)*rm,c:null,l:0,k:'k'});
  for(let i=0;i<G.lv.self;i++)lanes.push({r:.8,c:null,l:0,k:'s'});
  const imp=[...new Set(lp().filter(x=>G.place[x.b]===2).map(x=>x.b))].map(b=>lp().find(x=>x.b===b));
