@@ -48,3 +48,26 @@ function intraTick(){
  S.pend=e;hooks.pend(e);
 }
 function pickEv(i){const e=S.pend;if(!e)return;e.o[i].f();S.pend=null;}
+
+// gün sonu müşteri yorumları: en çok yaşanan sorunlar ve iyi yanlar
+function comments(){
+ const st=S.st;
+ if(st.n<8)return[{k:'neu',t:'Yorum yapacak kadar müşteri gelmedi',h:''}];
+ const pn=b=>BP.find(a=>a[0]===b)[1],neg=[],pos=[];
+ Object.entries(S.out).forEach(([b,n])=>{if(n>=3)neg.push({w:n*1.5,k:'neg',t:pn(b)+' hep bitiyor',h:'Stoğu artır ya da otomatik siparişi aç.'});});
+ Object.entries(S.exp).forEach(([b,n])=>{if(n>=3)neg.push({w:n,k:'neg',t:pn(b)+' çok pahalı',h:'Fiyatı biraz düşür ya da kampanya yap.'});});
+ const aw=st.wn?st.wt/st.wn:0;
+ if(st.aban>2||aw>5)neg.push({w:st.aban*2+aw,k:'neg',t:'Kasada çok bekledik',h:'Kasiyer al ya da kasiyer eğitimini yükselt.'});
+ if(G.comp&&G.war&&pIdx()>rivalIdx())neg.push({w:10,k:'neg',t:'Karşı market daha ucuz',h:'Fiyatları rakibin seviyesine yaklaştır.'});
+ if(G.mor<45)neg.push({w:6,k:'neg',t:'Personel pek isteksiz görünüyor',h:'Zam talebini kabul et ya da kârı artır.'});
+ const sat=st.sat/Math.max(1,st.sn);
+ if(sat>=75)pos.push({w:4,k:'pos',t:'Her şey taze ve düzenli',h:''});
+ if(Object.values(G.promo).some(v=>v))pos.push({w:3,k:'pos',t:'İndirimler çok iyi',h:''});
+ if(G.lv.dzemin||G.lv.dbitki)pos.push({w:3,k:'pos',t:'Mağaza çok hoş olmuş',h:''});
+ if(G.lv.kafe&&G.staff.bar)pos.push({w:3,k:'pos',t:'Kahve çok güzel',h:''});
+ if(st.units&&st.own/st.units>.1)pos.push({w:3,k:'pos',t:'Kendi markanız şaşırtıcı iyi',h:''});
+ if(G.mor>75)pos.push({w:3,k:'pos',t:'Personel güler yüzlü',h:''});
+ const by=(a,b)=>b.w-a.w,ng=neg.sort(by).slice(0,2),ps=pos.sort(by).slice(0,3-ng.length);
+ const r=ng.concat(ps);
+ return r.length?r:[{k:'pos',t:'Bugün şikâyet yok',h:''}];
+}

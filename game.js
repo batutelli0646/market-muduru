@@ -133,9 +133,10 @@ function basket(T,mul){
   G.p[x.id].want+=q0;
   if(stock(x)<=0){ // aynı üründe başka marka var mı?
    const alt=g.filter(y=>stock(y)>0);
-   if(alt.length&&R()<.7)x=pickW(alt,alt.map(y=>pf1(y,T)));else{miss++;continue;}
+   if(alt.length&&R()<.7)x=pickW(alt,alt.map(y=>pf1(y,T)));else{miss++;if(S&&S.out)S.out[x.b]=(S.out[x.b]||0)+1;continue;}
   }
   const p=G.p[x.id],q=Math.min(stock(x),q0),c=take(x,q),pr=eff(x);
+  if(S&&S.exp&&pr/p.rf>1.12)S.exp[x.b]=(S.exp[x.b]||0)+1;
   items.push({id:x.id,t:x.t,q,c,pr});units+=q;tot+=q*pr;cg+=q*c;rs+=q*pr/p.rf;
  }
  return{items,miss,units,tot,cg,rr:units?rs/units:1};
@@ -154,7 +155,7 @@ function book(c,fee){
 function finish(c){
  const w=Math.max(0,c.wait-6)*2.5,rp=Math.max(0,(c.rr-1.1)*100);
  const sc=clamp(88-c.miss*12-w-rp+3*Math.min(3,G.staff.tem)+SUP[G.sup].sat+(G.mor-50)/10+S.mood+2*G.lv.dzemin+G.lv.dbitki,0,100),s=S.st;
- book(c,0);s.n++;s.sat+=sc;s.sn++;
+ s.wt+=c.wait;s.wn++;book(c,0);s.n++;s.sat+=sc;s.sn++;
  UP.forEach(u=>{ // hizmet gelirleri
   const lv=G.lv[u.k];
   if(u.pc&&lv&&R()<u.pc*lv*(u.k==='kafe'&&!G.staff.bar?.5:1)){G.cash+=u.rv*u.mg;s.rev+=u.rv;s.cogs+=u.rv*(1-u.mg);s.svc+=u.rv;}
@@ -243,6 +244,7 @@ function closeDay(){
  G.hist.push({d:G.day,net,m:main,rev:st.rev,n:st.n});if(G.hist.length>30)G.hist.shift();
  G.rpt={day:G.day,rev:st.rev,cogs:st.cogs,spoil,spoilN,wages,rent,elec,ad,intr,net,bn,n:st.n,miss:st.miss,aban:st.aban,away:st.away,empty:st.empty,sat:avg,svc:st.svc,imp:st.imp,on:st.on,own,ach:[],
   top:lp().slice().sort((a,b)=>G.p[b.id].rev-G.p[a.id].rev).slice(0,3).filter(x=>G.p[x.id].rev>0).map(x=>x.pn+' ('+x.n+')')};
+ G.rpt.cm=comments();
  questCheck(G.rpt);
  G.phase='report';
  if(G.cash<-$$(8000))G.over=true;
@@ -257,7 +259,7 @@ function openDay(){
  for(let i=0;i<G.staff.kas;i++)lanes.push({r:(1+.15*G.lv.egit)*rm,c:null,l:0,k:'k'});
  for(let i=0;i<G.lv.self;i++)lanes.push({r:.8,c:null,l:0,k:'s'});
  const imp=[...new Set(lp().filter(x=>G.place[x.b]===2).map(x=>x.b))].map(b=>lp().find(x=>x.b===b));
- S={m:0,cust:[],q:[],lanes,imp,fx:[],closing:false,mood:0,lm:1,lmU:0,tm:1,tmU:0,pend:null,auto:false,st:{n:0,rev:0,cogs:0,miss:0,aban:0,away:0,empty:0,sat:0,sn:0,units:0,own:0,svc:0,imp:0,on:0}};
+ S={m:0,cust:[],q:[],lanes,imp,fx:[],closing:false,mood:0,lm:1,lmU:0,tm:1,tmU:0,pend:null,auto:false,st:{n:0,rev:0,cogs:0,miss:0,aban:0,away:0,empty:0,sat:0,sn:0,units:0,own:0,svc:0,imp:0,on:0,wt:0,wn:0},out:{},exp:{}};
  PR.forEach(x=>{const p=G.p[x.id];p.sold=0;p.rev=0;p.want=0;if(G.lv.depo)pull(x);});
  hooks.run();
 }

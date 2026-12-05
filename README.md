@@ -28,3 +28,9 @@ Tarayıcıda oynanan, tek dosyalık süpermarket yönetim simülasyonu. `index.h
 - Görevler (ödüllü, süreli), gün içi olaylar ve kararlar, mağaza dekoru
 - Ürün detayı (satış grafiği, talep tahmini), katlanabilir kartlar, sadeleşen rapor ve ayarlar
 - Dosyalar: index.html, style.css, data.js, game.js, extra.js, ui.js
+
+## Güncelleme 5
+- Başarımlar ve vardiyalar kaldırıldı
+- Mağaza krokisi yenilendi: raf ünitesi (ürün gözleri), kasa bantları, kapı, insan figürleri, görünür personel
+- Krokide reyona dokununca stok ekranı açılır
+- Gün sonu müşteri yorumları
