@@ -1,36 +1,17 @@
-# Market Müdürü
+# Market Müdürü – Zincir
 
-Tarayıcıda oynanan, tek dosyalık süpermarket yönetim simülasyonu. `index.html` dosyasını tarayıcıda açman yeterli.
+Tek bir mahalle marketinden Türkiye çapında bir market zincirine uzanan, tarayıcıda çalışan yönetim simülasyonu (PWA).
+
+**Oyna:** https://batutelli0646.github.io/market-muduru/
 
 ## Özellikler
-- 13 reyon, 50 ürün, her ürün için Ekonomik / Standart / Premium / Kendi Markam kademeleri
-- Müşteri tipleri (normal, indirimci, aile, aceleci, gurme), mevsimler, olaylar, enflasyon, rakip marketler
-- Ekip (kasiyer, reyon, temizlik, barista, kurye), geliştirmeler, kafe, kargo, fatura noktası, online sipariş
-- Şube zinciri, başarımlar, reklam kampanyaları
-- Yeni şehirde başla: kalıcı bonus puanı
-- Eski kayıtlar otomatik yeni sürüme taşınır
+- 81 il, 973 ilçe: il → ilçe haritası, ilçe kartı (nüfus, trafik, semt skoru, öğrenci/ofis oranı, rakip sayısı, kira), dükkân ilanları, yer gezme
+- 8 şube tipi (Mahalle, Kampüs, Gece, Sahil, Metro Express, AVM, Katlı Süpermarket, Hipermarket) ve koşulları
+- Şube yönetimi: özet, menü ve fiyat (semt referans fiyatı/marj), personel ve müdür, dükkân yükseltme, POS valör/komisyon, mahalle reklamı, devren satış
+- Zincir menüsü, tedarikçiler (vade/teslim süresi), platformlar, pazarlama, yatırımlar, departmanlar
+- Banka: krediler, KMH, blokeyi çözme, KDV/kurumlar vergisi, aylık gelir tablosu ve grafikler
+- Prestij seviyeleri, rakip zincirlerle sıralama, enflasyon, gerçek 2027 takvimi (bayramlar, Ramazan, özel günler), hava durumu
+- Dikey/yatay ekran, kayıt (otomatik), içe/dışa aktarma
 
-## Son güncelleme
-- Kampanyalar (%15/%25 indirim, 2 al 1 öde, fırsat ürünü), raf yerleşimi (göz hizası / kasa önü)
-- Tedarikçi seçimi + pazarlık, banka kredisi, özel günler (Ramazan, bayramlar, yılbaşı, okul açılışı, Efsane Cuma)
-- Personel: vardiya, moral, zam talebi
-- Ses efektleri, müzik, hareketli müşteriler
-- Toplu fiyat işlemleri, yumuşatılmış enflasyon, tek reklam menüsü
-- Dosyalar: index.html, style.css, data.js, game.js, ui.js (hepsi 1000 satırın altında)
-
-## Güncelleme 3
-- Rakip market: fiyat savaşları, rakibi satın alma
-- Depo (toplu alım, saatlik sevkiyat) ve kendi marka fabrikası
-- Grafikler (günlük net kâr, ürün satışları), 3 yeni reyon (Kozmetik, Kırtasiye, Oyuncak)
-- Otomatik reklam: tek menüden seç, her sabah kendiliğinden verilir
-
-## Güncelleme 4
-- Görevler (ödüllü, süreli), gün içi olaylar ve kararlar, mağaza dekoru
-- Ürün detayı (satış grafiği, talep tahmini), katlanabilir kartlar, sadeleşen rapor ve ayarlar
-- Dosyalar: index.html, style.css, data.js, game.js, extra.js, ui.js
-
-## Güncelleme 5
-- Başarımlar ve vardiyalar kaldırıldı
-- Mağaza krokisi yenilendi: raf ünitesi (ürün gözleri), kasa bantları, kapı, insan figürleri, görünür personel
-- Krokide reyona dokununca stok ekranı açılır
-- Gün sonu müşteri yorumları
+## Dosyalar
+`index.html`, `style.css`, `geo-tr.js` (sadeleştirilmiş sınırlar: OSM + geoBoundaries), `data.js`, `sim.js`, `fin.js`, `biz.js`, `ui-*.js`, `main.js`, `sw.js`, `manifest.json`. Her dosya 1000 satırın altındadır.

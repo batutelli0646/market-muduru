@@ -1,5 +1,5 @@
-// Sayfa her açıldığında önce ağdan en yeni sürümü dener, internet yoksa önbellekten açar.
-const C='market-v3',FILES=['./','./index.html','./style.css','./data.js','./game.js','./extra.js','./ui.js','./manifest.json','./icon-192.png','./icon-512.png'];
+// Önce ağdan en yeni sürümü dener, internet yoksa önbellekten açar.
+const C='market-v4',FILES=['./','./index.html','./style.css','./geo-tr.js','./data.js','./sim.js','./fin.js','./biz.js','./ui-core.js','./ui-home.js','./ui-map.js','./ui-branch.js','./ui-ops.js','./ui-corp.js','./main.js','./manifest.json','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

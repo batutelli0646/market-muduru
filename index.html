@@ -2,55 +2,37 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Market Müdürü</title>
-<meta name="theme-color" content="#10261E">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Market Müdürü – Zincir</title>
+<meta name="theme-color" content="#0e1014">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Market">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-<header>
-  <div class="brand"><b id="shopName">Mahalle Marketi</b><span id="dayInfo">Gün 1</span></div>
-  <div class="tags">
-    <div class="tag big"><small>KASA</small><b id="cash">₺20.000</b></div>
-    <div class="tag"><small>İTİBAR</small><b id="rep">★★★</b></div>
-    <div class="tag"><small>SAAT</small><b id="clock">08:00</b></div>
-  </div>
-</header>
-
-<main>
-  <section id="v-store" class="view">
-    <div id="cvw"><canvas id="cv" role="img" aria-label="Süpermarketin üstten görünümü: reyonlar, kasalar ve müşteriler"></canvas></div>
-    <div class="leg"><span><i style="background:#3E7CB1"></i>Normal</span><span><i style="background:#E0A100"></i>İndirimci</span><span><i style="background:#2E9E6B"></i>Aile</span><span><i style="background:#D9382C"></i>Aceleci</span><span><i style="background:#8A5BC7"></i>Gurme</span><span>· Reyona dokun: stok ekranı</span></div>
-    <div id="storeCtl" class="view"></div>
-  </section>
-  <section id="v-stock" class="view" hidden></section>
-  <section id="v-staff" class="view" hidden></section>
-  <section id="v-up" class="view" hidden></section>
-  <section id="v-rep" class="view" hidden></section>
-</main>
-
-<nav id="nav">
-  <button data-a="tab" data-t="store" class="on">Mağaza</button>
-  <button data-a="tab" data-t="stock">Ürünler</button>
-  <button data-a="tab" data-t="staff">Ekip</button>
-  <button data-a="tab" data-t="up">Geliştir</button>
-  <button data-a="tab" data-t="rep">Rapor</button>
-</nav>
-<div id="toast" hidden></div>
-
+<div id="app">
+  <header id="top"></header>
+  <nav id="nav" aria-label="Sekmeler"></nav>
+  <main id="view" tabindex="-1"></main>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Bu oyun için JavaScript gerekir.</noscript>
+<script src="geo-tr.js"></script>
 <script src="data.js"></script>
-<script src="game.js"></script>
-<script src="extra.js"></script>
-<script src="ui.js"></script>
+<script src="sim.js"></script>
+<script src="fin.js"></script>
+<script src="biz.js"></script>
+<script src="ui-core.js"></script>
+<script src="ui-home.js"></script>
+<script src="ui-map.js"></script>
+<script src="ui-branch.js"></script>
+<script src="ui-ops.js"></script>
+<script src="ui-corp.js"></script>
+<script src="main.js"></script>
 </body>
 </html>
