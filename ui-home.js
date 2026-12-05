@@ -37,9 +37,8 @@ function rHome(){
    ${kpi('Kasa',TLK(S.cash),S.cash<0?'dn':'')}${kpi('Net varlık',TLK(netWorth()))}
    ${kpi('Bugün net satış',TLK(d.net))}${kpi('Bugün müşteri',fmt(d.cust))}
    ${kpi('Bu ay net satış',TLK(m.net))}${kpi('Şube sayısı',nb.length+(S.branches.length>nb.length?' (+'+(S.branches.length-nb.length)+' inşaat)':''))}
-   ${kpi('Ort. memnuniyet',nb.length?Math.round(avgSat()):'–')}${kpi('Sıralama','#'+myRank('rev')+' / '+(S.rivals.length+1))}
+   ${kpi('Ort. memnuniyet',nb.length?Math.round(avgSat()):'–')}
   </div>
-  <div class="card"><div class="row sb"><h3>Prestij seviyesi ${lv}</h3><span class="sub">${nx?fmt(S.pts)+' / '+fmt(nx):'Maksimum seviye'}</span></div>${nx?bar(S.pts-PLV[lv-1],nx-PLV[lv-1]):bar(1,1)}</div>
   <div class="cols"><div>
    <div class="card"><h3>Uyarılar ve görevler</h3>${al.length?al.slice(0,9).map(x=>`<div class="qrow"><span class="${x[0]=='b'?'chip warn':'chip'}">${x[0]=='b'?'!':'i'}</span><span style="flex:1;margin-left:8px">${esc(x[1])}</span></div>`).join(''):'<div class="sub">Her şey yolunda.</div>'}</div>
    <div class="card"><h3>Son 30 gün net satış</h3>${barChart(ds.map(x=>x.net),{labels:ds.map(x=>dateInfo(x.t).d),t:'Günlük net satış'})}</div>

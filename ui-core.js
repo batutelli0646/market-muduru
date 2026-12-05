@@ -17,9 +17,6 @@ const TABS=[
  {id:'platform',n:'Platform',ic:'🛵',r:()=>rPlatform()},
  {id:'tedarik',n:'Tedarik',ic:'📦',r:()=>rSupply()},
  {id:'pazarlama',n:'Pazarlama',ic:'📣',r:()=>rMarketing()},
- {id:'prestij',n:'Prestij',ic:'⭐',r:()=>rPrestige()},
- {id:'yatirim',n:'Yatırımlar',ic:'🏗️',r:()=>rInvest()},
- {id:'siralama',n:'Sıralama',ic:'🏆',r:()=>rRank()},
  {id:'banka',n:'Banka',ic:'🏦',live:1,r:()=>rBank()},
  {id:'sirket',n:'Şirket',ic:'🏢',r:()=>rCompany()},
  {id:'online',n:'Online',ic:'🌐',r:()=>rOnline(),lock:()=>!onlineUnlock()}
@@ -53,7 +50,6 @@ function updateTop(){
   const c=COUNTRIES.find(x=>x.id==S.country);
   $('#top').innerHTML=`<div class="brand"><b>${esc(S.name)}</b><small>${clockStr()} · ${esc(S.weather.c)} ${S.weather.t}°</small></div>
   <span class="pill${S.cash<0?' neg':''}">💰 <b>${TLK(S.cash)}</b></span>
-  <span class="pill" title="Prestij">⭐ Sv.<b>${lv}</b></span>
   <span class="pill" title="Bilinirlik">📈 <b>%${S.aw.toFixed(0)}</b></span>
   <span class="spacer"></span>
   <div class="sp">${SPL.map((l,i)=>`<button data-a="speed" data-s="${i}" class="${S.speed==i?'on':''}" aria-label="Hız ${i}">${l}</button>`).join('')}</div>

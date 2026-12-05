@@ -23,7 +23,7 @@ function newGame(o){
   return S;
 }
 function mReset(){return {frt:0,inc:0,rev:0,net:0,cogs:0,waste:0,com:0,wages:0,rent:0,util:0,mkt:0,interest:0,other:0,tax:0,cust:0,units:0,kdvOut:0,kdvIn:0,loss:0,days:0}}
-function level(){if(!S)return 1;let l=0;for(let i=0;i<PLV.length;i++)if(S.pts>=PLV[i])l=i;return l+1}
+function level(){return PLV.length} // prestij kaldırıldı: tüm içerik açık
 function nextLvl(){const l=level();return l>=PLV.length?null:PLV[l]}
 function addNews(t,k){S.news.unshift({t:S.t,h:S.h,m:t,k:k||'i'});if(S.news.length>60)S.news.length=60;if(typeof onNews=='function')onNews(t,k)}
 /* ---------- Takvim ve ortam ---------- */
