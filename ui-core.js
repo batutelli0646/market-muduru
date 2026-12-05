@@ -54,7 +54,6 @@ function updateTop(){
   <span class="spacer"></span>
   <div class="sp">${SPL.map((l,i)=>`<button data-a="speed" data-s="${i}" class="${S.speed==i?'on':''}" aria-label="Hız ${i}">${l}</button>`).join('')}</div>
   <button class="ib" data-a="skip" title="Sonraki sabaha atla">⏭️<span class="gl"> Gün</span></button>
-  <button class="ib" data-a="country" title="Ülkeler">${c.fl}</button>
   <button class="ib" data-a="settings" title="Ayarlar">⚙️</button>`;
 }
 /* ---------- Modal / bildirim ---------- */

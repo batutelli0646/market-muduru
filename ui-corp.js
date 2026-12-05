@@ -77,6 +77,3 @@ ACT.savenow=()=>{saveGame();toast('Kaydedildi.')};
 ACT.export=()=>{saveGame();const j=localStorage.getItem(SAVEKEY)||'';try{navigator.clipboard.writeText(j);toast('Kayıt panoya kopyalandı.')}catch(e){$('#imp').value=j;toast('Kayıt kutuya yazıldı, kopyalayın.')}};
 ACT.import=()=>{try{const o=JSON.parse($('#imp').value);if(!o||o.v!=VER)throw 0;S=o;rebuildSave();saveGame();closeModal();render(true);toast('Kayıt yüklendi.')}catch(e){toast('Geçersiz kayıt.')}};
 ACT.newgame=()=>{ask('Yeni oyun','Mevcut kayıt silinecek. Emin misiniz?','Sıfırla',()=>{try{localStorage.removeItem(SAVEKEY)}catch(e){};clearTimeout(_lp);S=null;showIntro()})};
-ACT.country=()=>{
-  openModal(`<h2>Ülkeler</h2>${COUNTRIES.map(c=>{const lk=level()<c.pr+1&&c.id!='tr';return `<div class="qrow"><span>${c.fl} ${c.n}</span>${c.id=='tr'?chip('Aktif','ok'):chip('Yakında','warn')}</div>`}).join('')}<div class="sub" style="margin-top:8px">Yurt dışı pazarlar yüksek prestij seviyelerinde açılacak şekilde planlanmıştır; şu an yalnızca Türkiye oynanabilir.</div><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" data-a="close">Kapat</button></div>`);
-};

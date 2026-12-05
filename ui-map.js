@@ -4,7 +4,6 @@ const CVB='0 -16 752 326';
 function provBranchCount(){const c={};for(const b of S.branches)c[b.pi]=(c[b.pi]||0)+1;return c}
 function popStr(n){return n>=1e6?num(n/1e6,2)+' Mn':Math.round(n/1000)+' B'}
 function rMap(){
-  if(S.country!='tr')return lockBox('🌍','Bu ülke kilitli','Yurt dışı pazarlar prestij seviyesi arttıkça açılır.');
   return S.sel.prov==null?rCountry():rProvince();
 }
 function rCountry(){

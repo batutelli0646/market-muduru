@@ -1,11 +1,11 @@
 'use strict';
-/* Tedarik: Tedarikçiler, Filo ve Dağıtım, Depo, Sözleşmeler, Menşei, Dağıtım ağı, Yurt dışı lojistik */
+/* Tedarik: Tedarikçiler, Filo ve Dağıtım, Depo, Sözleşmeler, Menşei, Dağıtım ağı */
 const fdate=t=>{const d=dateInfo(t);return d.d+' '+MONN[d.m].slice(0,3)};
 function rSupply(){
   const x=xEnsure(),open=S.branches.filter(b=>b.build<=0);
-  const subs=[['ted','Tedarikçiler','🏭','','blue'],['filo','Filo ve Dağıtım','🚚','','orange'],['depo','Depo','🏬','','purple'],['soz','Sözleşmeler','📝','','green'],['mense','Menşei','🌾','','gold'],['dag','Dağıtım ağı','🗺️','','teal'],['yd','Yurt dışı lojistik','🌍',1]];
+  const subs=[['ted','Tedarikçiler','🏭','','blue'],['filo','Filo ve Dağıtım','🚚','','orange'],['depo','Depo','🏬','','purple'],['soz','Sözleşmeler','📝','','green'],['mense','Menşei','🌾','','gold'],['dag','Dağıtım ağı','🗺️','','teal']];
   return `<h2>Tedarik</h2><div class="grid g3" style="margin-bottom:10px">${stat('📦','blue','Stok değeri',TLK(stockValue()))}${stat('🧾','red','Tedarikçi borcu',TLK(payTotal()))}${stat('🚚','orange','Yoldaki sipariş',String(open.reduce((a,b)=>a+b.inb.length,0)))}</div>`+
-  split('sup',subs,'ted',c=>({ted:supTed,filo:supFilo,depo:supDepo,soz:supSoz,mense:supMense,dag:supDag,yd:supYd}[c])(open,x));
+  split('sup',subs,'ted',c=>({ted:supTed,filo:supFilo,depo:supDepo,soz:supSoz,mense:supMense,dag:supDag}[c])(open,x));
 }
 function supTed(open){
   const due=S.pay.slice().sort((a,b)=>a[0]-b[0]);
@@ -54,7 +54,6 @@ function supDag(open,x){
   REGN.map((n,r)=>{const l=x.dc[r]||0;return `<div class="card">${head('📍','teal',n+' bölgesi',cnt[r]+' şube · '+(l?['','Dağıtım merkezi','Lojistik üssü'][l]+' (maliyet −%'+num(l*.6,1)+', talep +%'+l+')':'Merkez yok'),l>=2?chip('✔','ok'):`<button class="btn sm" data-a="bdc" data-r="${r}">${l?'Yükselt':'Kur'} · ${TLK(dcCost(r))}</button>`)}</div>`}).join('')+
   `<div class="sub">Dağıtım merkezi için depo (Sv.3) gerekir. Aylık işletme 45 bin ₺/seviye.</div>`;
 }
-function supYd(){return lockedCard('🌍','Yurt dışı lojistik','Yurt dışı şubeler ve ithalat hatları ülke genişlemesiyle açılacak. Şimdilik kilitli.')}
 ACT.supall=el=>{if(res(chainSup(el.dataset.s),'Tedarikçi güncellendi.')){}};
 ACT.coverall=el=>{const d=+el.dataset.d;for(const b of S.branches)b.cover=clamp(b.cover+d,1,10);toast('Stok gün sayısı güncellendi.');render()};
 ACT.bfleet=el=>res(buyFleet(el.dataset.f),'Araç alındı.');
